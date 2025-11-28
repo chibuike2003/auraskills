@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Course player — Aura Skills</title>
+    <style>
+        /* Specific CSS for Course Player Layout (1.5:2:1 Split) */
+        :root {
+            /* Example vars - ensure these match your actual styles.css */
+            --space-xl: 32px;
+            --space-lg: 20px;
+            --space-md: 12px;
+            --space-sm: 8px;
+            --space-xs: 4px;
+            --border: #374151; /* Dark border example */
+            --card: #1f2937; /* Dark card background example */
+            --background: #111827; /* Dark background example */
+            --text: #f9fafb; /* Light text example */
+            --text-muted: #9ca3af; /* Muted text example */
+            --accent: #3b82f6; /* Blue accent example */
+            --accent-light: #60a5fa;
+            --accent-dark: #1d4ed8;
+            --radius-sm: 4px;
+            --secondary: #f59e0b; /* Example secondary color for assignments */
+        }
+        
+        /* Basic Global Styles (Assuming they were in styles.css) */
+        body {
+            font-family: sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            line-height: 1.6;
+        }
+        
+        a {
+            color: var(--accent-light);
+            text-decoration: none;
+        }
+
+        .card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: var(--space-md);
+        }
+
+        button, .button {
+            padding: 8px 15px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            background: var(--border);
+            color: var(--text);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: white;
+        }
+        
+        .button.primary:hover {
+            background: var(--accent-dark);
+            border-color: var(--accent-dark);
+        }
+
+        input[type="text"] {
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            background-color: var(--background);
+            color: var(--text);
+            flex-grow: 1;
+        }
+
+        .topbar {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: var(--space-md) var(--space-xl);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .topbar-title {
+            font-weight: bold;
+            color: var(--text);
+        }
+        
+        .skip-link {
+            position: absolute;
+            left: -9999px;
+            top: auto;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            z-index: -999;
+        }
+
+        .skip-link:focus {
+            left: 50%;
+            top: 10px;
+            width: auto;
+            height: auto;
+            padding: var(--space-sm);
+            border: 2px solid var(--accent-light);
+            background: var(--background);
+            color: var(--text);
+            text-align: center;
+            z-index: 1000;
+        }
+
+        .toolframe {
+            background: var(--background);
+            padding: 0;
+            border: 1px solid var(--border);
+            flex-grow: 1;
+            display: flex; /* Ensure iframe takes full toolframe height */
+        }
+
+        .toolframe iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+        
+        /* Global style for main content centering and padding */
+        .container {
+            max-width: 1400px; /* Max width for content area */
+            margin: 0 auto;
+        }
+
+        .wrap {
+            padding: 0 var(--space-xl); /* Add side padding to the container content */
+        }
+
+        .lesson-video {
+            width: 100%;
+            height: 350px; /* Default height for large screen */
+            border: none;
+            border-radius: var(--radius-sm);
+            margin-top: var(--space-md);
+        }
+
+        /* --- LARGE SCREEN (Side-by-Side) LAYOUT --- */
+        .course-split {
+            display: grid;
+            /* 1.5fr (Lesson) | 2fr (Editor) | 1fr (Chatbot) */
+            grid-template-columns: 1.5fr 2fr 1fr; 
+            gap: var(--space-xl);
+            padding: var(--space-xl) 0; /* Vertical padding */
+            **height: 85vh; /* 1. CRITICAL: Fixed height for course content */**
+        }
+
+        /* --- RESPONSIVENESS: Stack columns on smaller screens (e.g., < 1200px) --- */
+        @media (max-width: 1200px) {
+            .course-split {
+                /* Change display to stack content vertically */
+                display: flex;
+                flex-direction: column;
+                gap: var(--space-lg); /* Use a slightly smaller gap between stacked items */
+                height: auto; /* Allow the content to dictate height */
+                min-height: 100vh; /* Ensure it takes full viewport height on small devices */
+                padding: var(--space-lg) var(--space-md); /* Adjust padding for smaller screens */
+            }
+            
+            /* Make all direct children take full width */
+            .course-split > main,
+            .course-split > aside {
+                width: 100%;
+            }
+
+            /* Adjust the embedded workspace height for stacked view */
+            .course-split aside[aria-label="Embedded Learning Workspace"] .card {
+                height: auto; /* Remove fixed height constraint */
+                min-height: 50vh; /* Give the editor a reasonable minimum height when stacked */
+            }
+
+            .lesson-video {
+                height: auto; 
+                aspect-ratio: 16 / 9; /* Maintain video aspect ratio */
+            }
+        }
+
+
+        /* --- AI SECTION STYLING (UPDATED) --- */
+        .ai-main-container {
+            height: 100%; /* Takes full height of the grid cell */
+        }
+        
+        .ai-chat-layout {
+            display: grid;
+            grid-template-columns: 1fr 3fr; /* Split the card: 1fr for sidebar, 3fr for chat window */
+            **height: 100%; /* 2. CRITICAL: Ensures the frame takes all height from .course-split */**
+            overflow: hidden; 
+            padding: 0; 
+            background: var(--card); 
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+        }
+
+        /* Responsive Chatbot Adjustment for Mobile */
+        @media (max-width: 768px) {
+            .ai-chat-layout {
+                grid-template-columns: 1fr; /* Only display the chat window */
+                height: 70vh; /* Set a fixed, manageable height for the chatbot when stacked */
+            }
+            
+            .chat-sidebar {
+                display: none; /* Hide the sidebar on very small screens to maximize chat area */
+            }
+        }
+
+        .chat-sidebar {
+            background: var(--background); /* Slightly darker background for sidebar */
+            padding: var(--space-md);
+            border-right: 1px solid var(--border);
+            **overflow-y: auto; /* Allows the history list to scroll independently */**
+        }
+
+        .history-item {
+            display: block;
+            padding: 8px;
+            margin-bottom: 5px;
+            border-radius: var(--radius-sm);
+            text-decoration: none;
+            color: var(--text);
+            font-size: 0.9em;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            transition: background 0.2s;
+        }
+
+        .history-item:hover {
+            background: var(--card); /* Use card color for hover */
+        }
+
+        .current-chat {
+            font-weight: 700;
+            background: var(--border); /* Subtle background for current chat */
+            color: var(--accent-light);
+        }
+
+        .chatbot-frame {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: var(--space-md);
+            **height: 100%; /* Takes full height of the grid cell's content area */**
+        }
+
+        .chat-messages {
+            **flex-grow: 1; /* 3. CRITICAL: Takes up all vertical space, pushing input down */**
+            **overflow-y: auto; /* 4. CRITICAL: Enables scrolling only in this area */**
+            margin-bottom: var(--space-md);
+            padding-right: 5px; /* Space for scrollbar */
+        }
+
+        .chat-input {
+            display: flex;
+            gap: var(--space-sm);
+        }
+        
+        /* New Styles for Code Blocks and Action Buttons */
+        .ai-code-block {
+            background-color: var(--background);
+            border-radius: var(--radius-sm);
+            padding: var(--space-md);
+            margin: var(--space-sm) 0 var(--space-md) 0;
+            position: relative;
+        }
+        
+        .ai-code-actions {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            display: flex;
+            gap: 5px;
+        }
+
+        .ai-code-actions button {
+            background: var(--border);
+            color: var(--text-muted);
+            border: none;
+            padding: 4px 8px;
+            border-radius: var(--radius-sm);
+            font-size: 0.75em;
+            cursor: pointer;
+        }
+
+        .ai-code-actions button:hover {
+            background: var(--accent-dark);
+            color: white;
+        }
+
+        .ai-code-block pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: monospace;
+            font-size: 0.85em;
+            padding-top: 10px; /* Space for action buttons */
+        }
+
+    </style>
+</head>
+<body>
+    <a href="#main" class="skip-link">Skip to main content</a>
+    
+    <div class="topbar">
+        <div class="topbar-title">Aura Skills — **Web Dev: Beginner Track**</div>
+        <nav aria-label="Course navigation">
+            <a href="dashboard.html" style="margin-right:var(--space-md)">Dashboard</a> 
+            <a href="profile.html">Profile</a>
+        </nav>
+    </div>
+
+    <div class="container wrap course-split" id="main">
+        
+        <main role="main" aria-labelledby="lesson-title">
+            <h2 id="lesson-title">Lesson 1: Setting up your workspace and first file 📝</h2>
+            <p style="color:var(--text-muted)">Audio and video-guided lesson. Follow the instructions and complete the steps in the embedded workspace on the right.</p>
+
+            <iframe 
+                class="lesson-video" 
+                src="https://www.youtube.com/embed/dQw4w9WgXcQ" 
+                title="Lesson video" 
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                allowfullscreen>
+            </iframe>
+
+            <section class="transcript-section" aria-label="Lesson Transcript and Controls">
+                <h3 style="margin-top:0">Transcript / Audio controls 🎙️</h3>
+                <div class="transcript" aria-live="polite" tabindex="0">
+                    <p><strong>00:00</strong> — Welcome to Aura Skills. This lesson will guide you through creating your first file using the embedded VS Code editor.</p>
+                    <p><strong>01:20</strong> — Use the keyboard shortcut **Ctrl+N** (or Cmd+N) to create a new file, then name it `index.html`.</p>
+                </div>
+            </section>
+
+            <section class="card assignment-section" style="margin-top:var(--space-lg); border-left: 4px solid var(--secondary);" aria-label="Assignment Submission">
+                <h3 style="margin-top:0">Assignments & AI Rater Submission 🤖</h3>
+                <p style="color:var(--text-muted)">Once you have completed your work in the editor, click the button below. Your project will be submitted for **AI evaluation**.</p>
+                <button class="button primary" onclick="alert('Submit placeholder')">Submit for AI review</button>
+            </section>
+        </main>
+
+        <aside role="complementary" aria-label="Embedded Learning Workspace">
+            <div class="card" style="height: 100%; display: flex; flex-direction: column;">
+                <h3 style="margin-top:0">Embedded Workspace 💻</h3>
+                <p style="color:var(--text-muted);font-size:0.9em">Your accessible code editor is below. Use keyboard shortcuts and screen reader commands to interact.</p>
+                
+                <div class="toolframe" role="region" aria-label="Code Editor" style="flex-grow: 1;">
+                    <iframe id="code-editor-iframe" title="Embedded workspace: Accessible Code Editor" srcdoc="<!doctype html><html><body style='background:#1e293b;color:#e2e8f0;font-family:monospace;padding:15px;font-size:14px'>**Accessible Editor Placeholder**\n\n// sample.js\nconsole.log('AURA SKILLS CODE ENVIRONMENT');\n\n// Use Alt/Opt+Tab to navigate between the editor and the lesson content.</body></html>"></iframe>
+                </div>
+
+                <div style="margin-top:var(--space-md)">
+                    <h4 style="margin-top:0">Tool selector</h4>
+                    <label style="display:block;margin-bottom:var(--space-xs)"><input type="radio" name="tool" checked> VS Code (recommended)</label>
+                    <label style="display:block;margin-bottom:var(--space-xs)"><input type="radio" name="tool"> Monaco Editor</label>
+                    <label style="display:block"><input type="radio" name="tool"> Terminal</label>
+                </div>
+            </div>
+        </aside>
+        
+        <aside role="complementary" aria-label="AI Assistant and Chatbot" class="ai-main-container">
+            <div class="ai-chat-layout">
+
+                <div class="chat-sidebar">
+                    <h4 style="margin-top:0; color: var(--accent-light);">Aura AI Chats</h4>
+                    
+                    <button class="button primary" style="width: 100%; margin-bottom: var(--space-md); border-color: var(--accent);" onclick="startNewChat(true)">
+                        ✨ New Chat
+                    </button>
+                    
+                    <p style="color:var(--text-muted); font-size: 0.8em; margin-bottom: var(--space-sm);">History:</p>
+                    
+                    <div id="chat-history-list" class="history-list">
+                                                 </div>
+                </div>
+
+                <div class="chatbot-frame">
+                    <h3 id="chat-header-title" style="margin-top:0">Loading...</h3>
+                    <p style="color:var(--text-muted);font-size:0.9em; border-bottom: 1px solid var(--border); padding-bottom: var(--space-sm);">Ask questions about the lesson or code syntax.</p>
+                    
+                    <div class="chat-messages" id="chat-messages-container" tabindex="0" aria-label="Chat messages with AI assistant">
+                                                 </div>
+
+                    <div class="chat-input">
+                        <input 
+                            type="text" 
+                            id="chat-input-field" 
+                            placeholder="Ask a question..." 
+                            aria-label="Chat input field"
+                            onkeydown="if(event.key === 'Enter') sendAIChatMessage()"
+                        >
+                        <button class="button" aria-label="Send message" onclick="sendAIChatMessage()">Send</button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+<script>
+    const CODE_EDITOR_IFRAME_ID = 'code-editor-iframe';
+    const ACTIVE_CHAT_KEY = 'activeChatId';
+    const ALL_CHATS_KEY = 'allChats'; // Stores metadata: {id, title, messages: []}
+
+    // Initialize/Get all chats from Local Storage
+    function getAllChats() {
+        try {
+            const chats = JSON.parse(localStorage.getItem(ALL_CHATS_KEY)) || [];
+            // Ensure the list is a valid array
+            return Array.isArray(chats) ? chats : [];
+        } catch (e) {
+            console.error("Error loading chats from Local Storage:", e);
+            return [];
+        }
+    }
+
+    // Save all chats back to Local Storage
+    function saveAllChats(chats) {
+        localStorage.setItem(ALL_CHATS_KEY, JSON.stringify(chats));
+    }
+
+    // -----------------------------------------------------------
+    // 1. CHAT MESSAGE UTILITY
+    // -----------------------------------------------------------
+
+    // Generates a unique ID (simple time-based ID)
+    function generateId() {
+        return Date.now().toString() + Math.floor(Math.random() * 1000).toString();
+    }
+    
+    // Save a message object to the currently active chat in Local Storage
+    function saveMessageToHistory(sender, text, isAI) {
+        const activeChatId = localStorage.getItem(ACTIVE_CHAT_KEY);
+        if (!activeChatId) return;
+
+        const allChats = getAllChats();
+        const chat = allChats.find(c => c.id === activeChatId);
+        
+        if (chat) {
+            const message = { 
+                sender, 
+                text, 
+                isAI, 
+                timestamp: Date.now() 
+            };
+            
+            chat.messages.push(message);
+
+            // Set the chat title if it's the first user message
+            if (!isAI && chat.messages.filter(m => !m.isAI).length === 1) {
+                 chat.title = text.substring(0, 30).trim() + (text.length > 30 ? '...' : '');
+            }
+            saveAllChats(allChats);
+        }
+    }
+
+    // Renders the message object to the DOM
+    function renderMessageToDOM(message) {
+        const { text, isAI } = message;
+        const chatMessages = document.getElementById('chat-messages-container');
+        
+        // This regex ensures we handle multiple code blocks and surrounding text
+        const parts = text.split(/(```[\s\S]*?```)/g).filter(p => p.trim() !== '');
+        
+        for (let i = 0; i < parts.length; i++) {
+            let part = parts[i].trim();
+            if (part.startsWith('```') && part.endsWith('```')) {
+                // Code Block logic
+                const blockContent = part.substring(3, part.length - 3).trim();
+                const firstLineEnd = blockContent.indexOf('\n');
+                const lang = (firstLineEnd > -1 ? blockContent.substring(0, firstLineEnd) : 'code').trim();
+                const code = (firstLineEnd > -1 ? blockContent.substring(firstLineEnd + 1) : blockContent).trim();
+
+                const codeContainer = document.createElement('div');
+                codeContainer.className = 'ai-code-block';
+                codeContainer.innerHTML = `
+                    <div class="ai-code-actions">
+                        <button onclick="copyCode(this)">Copy</button>
+                        <button onclick="editInWorkspace(this)">Edit</button>
+                    </div>
+                    <pre data-lang="${lang}">${code}</pre>
+                `;
+                chatMessages.appendChild(codeContainer);
+            } else if (part) {
+                // Regular Text Message logic
+                const p = document.createElement('p');
+                if (isAI) {
+                    p.style.color = 'var(--accent-light)'; 
+                    p.style.fontWeight = '600';
+                    p.innerHTML = `<strong>**AI:**</strong> ${part}`;
+                } else {
+                    p.style.textAlign = 'right';
+                    p.innerHTML = `<strong>**You:**</strong> ${part}`;
+                }
+                chatMessages.appendChild(p);
+            }
+        }
+        
+        // Scroll to the bottom of the chat window
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // Combine save and render functions
+    function appendMessage(sender, text, isAI = false, updateHistorySidebar = true) {
+        saveMessageToHistory(sender, text, isAI);
+        // We clear and re-render the whole container when changing chats, 
+        // so for incremental updates, we just render the new message.
+        renderMessageToDOM({ sender, text, isAI });
+        if (updateHistorySidebar) {
+            renderHistory();
+        }
+    }
+
+    // -----------------------------------------------------------
+    // 2. HISTORY MANAGEMENT
+    // -----------------------------------------------------------
+    
+    // Renders the list of all saved chats in the sidebar
+    function renderHistory() {
+        const historyList = document.getElementById('chat-history-list');
+        const allChats = getAllChats();
+        // Sort by timestamp of the last message (newest first)
+        allChats.sort((a, b) => {
+            const lastA = a.messages.length > 0 ? a.messages[a.messages.length - 1].timestamp : 0;
+            const lastB = b.messages.length > 0 ? b.messages[b.messages.length - 1].timestamp : 0;
+            return lastB - lastA;
+        });
+
+        const activeChatId = localStorage.getItem(ACTIVE_CHAT_KEY);
+        
+        historyList.innerHTML = ''; // Clear existing list
+
+        allChats.forEach(chat => {
+            const isActive = chat.id === activeChatId;
+            const title = chat.title || "New Chat Session";
+            const a = document.createElement('a');
+            
+            a.href = "#";
+            a.className = `history-item ${isActive ? 'current-chat' : ''}`;
+            a.textContent = title;
+            a.setAttribute('data-chat-id', chat.id);
+            a.onclick = (e) => {
+                e.preventDefault();
+                if (!isActive) loadChat(chat.id);
+            };
+            historyList.appendChild(a);
+
+            if (isActive) {
+                document.getElementById('chat-header-title').textContent = title;
+            }
+        });
+    }
+
+    // Loads the messages for a specific chat ID
+    function loadChat(chatId) {
+        const allChats = getAllChats();
+        const chat = allChats.find(c => c.id === chatId);
+        
+        if (chat) {
+            // 1. Set the new active chat ID
+            localStorage.setItem(ACTIVE_CHAT_KEY, chatId);
+
+            // 2. Clear the message container
+            const chatMessagesContainer = document.getElementById('chat-messages-container');
+            chatMessagesContainer.innerHTML = '';
+
+            // 3. Render all messages for this chat
+            chat.messages.forEach(renderMessageToDOM);
+
+            // 4. Update UI and server session (if applicable)
+            document.getElementById('chat-header-title').textContent = chat.title || "New Chat Session";
+            renderHistory(); 
+
+            // NOTE: Server communication is crucial here for maintaining context.
+            // Replace with your actual server endpoint logic.
+            fetch('/load_ai_chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chatId: chatId })
+            }).then(res => res.json()).then(data => {
+                if (!data.success) {
+                    console.warn("Server failed to load AI context for chat ID:", chatId);
+                }
+            }).catch(e => console.error("Error calling load_ai_chat:", e));
+        }
+    }
+
+
+    // Initializes chat on page load
+    function initializeChat() {
+        let activeChatId = localStorage.getItem(ACTIVE_CHAT_KEY);
+        let allChats = getAllChats();
+        
+        if (!activeChatId || !allChats.find(c => c.id === activeChatId)) {
+            // No active chat found, start a new one
+            startNewChat(false); 
+        } else {
+            loadChat(activeChatId); // Load the previous active chat
+        }
+        renderHistory();
+    }
+    
+    // -----------------------------------------------------------
+    // 3. CORE CHAT FUNCTIONS
+    // -----------------------------------------------------------
+
+    async function startNewChat(confirmBeforeCreating = true) {
+        // If there's an active chat, only confirm if a user clicked the button
+        if (confirmBeforeCreating && localStorage.getItem(ACTIVE_CHAT_KEY)) {
+             if (!confirm('Start a new chat session? The current session will be saved to your history.')) {
+                 return;
+             }
+        }
+        
+        const newId = generateId();
+        const newChat = {
+            id: newId,
+            title: "New Chat Session",
+            messages: [],
+            timestamp: Date.now()
+        };
+        
+        let allChats = getAllChats();
+        allChats.push(newChat); 
+        saveAllChats(allChats);
+        localStorage.setItem(ACTIVE_CHAT_KEY, newId);
+
+        // Update UI and load the newly created chat
+        loadChat(newId);
+        
+        // Add the initial AI welcome message (and save it to history)
+        appendMessage('AI', "Hello! I've started a fresh conversation. How can I assist you with the course today?", true, false);
+        
+        // Notify Flask server to create a new session
+        fetch('/new_ai_chat', { 
+            method: 'POST', 
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chatId: newId })
+        }).then(res => res.json()).then(data => {
+            if (!data.success) console.warn("Server failed to create new AI context.");
+        }).catch(e => console.error("Error calling new_ai_chat:", e));
+    }
+
+
+    async function sendAIChatMessage() {
+        const inputField = document.getElementById('chat-input-field');
+        const prompt = inputField.value.trim();
+        const activeChatId = localStorage.getItem(ACTIVE_CHAT_KEY);
+
+        if (!prompt || !activeChatId) return;
+
+        // 1. Append user message to DOM and save to history
+        appendMessage('You', prompt, false);
+        inputField.value = ''; 
+        inputField.disabled = true;
+
+        // 2. Update the chat title in case it was a "New Chat Session"
+        const allChats = getAllChats();
+        const chat = allChats.find(c => c.id === activeChatId);
+        if (chat && chat.title === "New Chat Session") {
+            chat.title = prompt.substring(0, 30).trim() + (prompt.length > 30 ? '...' : '');
+            saveAllChats(allChats);
+            renderHistory(); // Update the title in the sidebar immediately
+        }
+
+        // 3. Display Thinking message
+        const chatMessages = document.getElementById('chat-messages-container');
+        const thinkingMessage = document.createElement('p');
+        thinkingMessage.innerHTML = `<strong>**AI:**</strong> Thinking...`;
+        thinkingMessage.style.color = 'var(--accent-light)';
+        chatMessages.appendChild(thinkingMessage);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+
+
+        try {
+            // 4. Send prompt along with the active chat ID to the Flask endpoint
+            const response = await fetch('/ask_ai', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt: prompt, chatId: activeChatId })
+            });
+            const data = await response.json();
+            
+            thinkingMessage.remove(); 
+
+            if (response.ok) {
+                // 5. Append AI message and save it to Local Storage
+                appendMessage('AI', data.response, true);
+            } else {
+                const errorText = data.response || data.error || "An unknown error occurred.";
+                appendMessage('AI', `(Error) ${errorText}`, true);
+            }
+
+        } catch (error) {
+            thinkingMessage.remove();
+            console.error('Network or Fetch Error:', error);
+            // 6. Append network error message
+            appendMessage('AI', 'A network error prevented me from answering. Check your connection.', true);
+        } finally {
+            inputField.disabled = false;
+            inputField.focus();
+        }
+    }
+    
+    // -----------------------------------------------------------
+    // 4. CODE ACTION FUNCTIONS (Unchanged)
+    // -----------------------------------------------------------
+    
+    function copyCode(buttonElement) {
+        const codeElement = buttonElement.closest('.ai-code-block').querySelector('pre');
+        const codeText = codeElement.textContent;
+        navigator.clipboard.writeText(codeText).then(() => {
+            buttonElement.textContent = 'Copied!';
+            setTimeout(() => { buttonElement.textContent = 'Copy'; }, 2000);
+        }).catch(err => {
+            console.error('Could not copy text: ', err);
+        });
+    }
+
+    function editInWorkspace(buttonElement) {
+        const codeElement = buttonElement.closest('.ai-code-block').querySelector('pre');
+        const codeText = codeElement.textContent;
+        const lang = codeElement.getAttribute('data-lang') || 'code';
+        const iframe = document.getElementById(CODE_EDITOR_IFRAME_ID);
+        
+        if (iframe) {
+            const newIframeContent = `
+                <!doctype html>
+                <html>
+                <body style='background:#1e293b;color:#e2e8f0;font-family:monospace;padding:15px;font-size:14px'>
+                    // File: snippet.${lang}
+                    ${codeText}
+                </body>
+                </html>
+            `;
+            iframe.srcdoc = newIframeContent;
+            
+            iframe.style.border = '3px solid var(--accent-light)';
+            setTimeout(() => {
+                iframe.style.border = '1px solid var(--border)';
+            }, 3000);
+
+            alert(`Code snippet (${lang}) loaded into the embedded workspace!`);
+        } else {
+            alert('Error: Embedded workspace not found.');
+        }
+    }
+    
+    // Start the chat logic when the page loads
+    document.addEventListener('DOMContentLoaded', initializeChat);
+
+</script>
+
+</body>
+</html>

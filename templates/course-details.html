@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Course details — Aura Skills</title>
+    <link rel="stylesheet" href="../static/styles.css">
+    <style>
+        /* Specific CSS for Course Details */
+        .tools {
+            display: flex;
+            gap: var(--space-md);
+            margin-top: var(--space-sm);
+            flex-wrap: wrap;
+        }
+        .tool {
+            padding: var(--space-sm) var(--space-md);
+            background: var(--hover);
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+        }
+        .tool a {
+            font-weight: 700;
+            text-decoration: none;
+        }
+        
+        /* 🛠️ FIX 1: Responsive Video Container (16:9 Aspect Ratio) */
+        .video-responsive-container {
+            position: relative;
+            /* Calculate the height based on 16:9 aspect ratio */
+            padding-bottom: 56.25%; 
+            height: 0;
+            overflow: hidden;
+            margin-top: var(--space-md);
+            border-radius: var(--radius-md);
+        }
+
+        /* Target the iframe inside the responsive container */
+        .course-video-frame {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            /* Override the fixed height from original code */
+            height: 100%;
+        }
+
+        .ai-rater-card {
+            padding: var(--space-md);
+            background: var(--background); /* Slightly different background for visual break */
+            border: 1px dashed var(--accent);
+            border-radius: var(--radius-md);
+            margin-top: var(--space-md);
+        }
+
+        /* 🛠️ FIX 2: Responsive Workspace Height */
+        .workspace-frame {
+            width: 100%;
+            /* Use viewport height units for scalability */
+            height: 50vh; 
+            min-height: 300px; /* Ensure a minimum usable height */
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            margin-top: var(--space-sm);
+        }
+
+        /* 🛠️ FIX 3: Responsive Pricing Bar (Added a class for targeting) */
+        .pricing-bar {
+            margin-top: var(--space-lg);
+            padding: var(--space-md);
+            background: var(--hover);
+            border-radius: var(--radius-md);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            /* Allow stacking on smaller screens */
+            flex-wrap: wrap; 
+        }
+        .pricing-bar p {
+            margin: 0;
+            color: var(--text-primary);
+        }
+        /* Style adjustments for small screens */
+        @media (max-width: 600px) {
+            .pricing-bar {
+                /* Stacks items vertically */
+                flex-direction: column; 
+                align-items: flex-start;
+            }
+            .pricing-bar .button {
+                /* Gives the button full width and spacing when stacked */
+                width: 100%; 
+                margin-top: var(--space-sm);
+                text-align: center;
+            }
+        }
+        
+        /* === Premium Modal CSS === */
+        .modal-overlay {
+            /* Full screen coverage */
+            position: fixed; 
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* Semi-transparent background */
+            background-color: rgba(0, 0, 0, 0.6); 
+            /* Higher than other content */
+            z-index: 1000; 
+            /* Center the modal box */
+            display: flex; 
+            justify-content: center;
+            align-items: center;
+            /* Initially hidden */
+            display: none; 
+            /* Optional: Add a transition for smoother appearance */
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-content {
+            background-color: var(--background-secondary);
+            color: var(--text-primary);
+            padding: var(--space-lg);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            animation: fadeIn 0.3s ease-out; /* Optional fade-in effect */
+        }
+        
+        /* Keyframe animation for fade-in */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal-content h3 {
+            margin-top: 0;
+            color: var(--accent); /* Use a standout color for urgency */
+        }
+        
+        .modal-buttons {
+            margin-top: var(--space-lg);
+            display: flex;
+            gap: var(--space-md);
+            justify-content: center;
+        }
+
+    </style>
+</head>
+<body>
+    <a href="#main" class="skip-link">Skip to main content</a>
+    <div class="container wrap" id="main">
+        
+        <header>
+            <a href="{{ url_for('courses') }}" style="font-weight:600">← Back to courses</a>
+            <h1 id="skill-title">Course Details Loading... 🔄</h1> 
+        </header>
+
+        <section class="card">
+            
+            <h2>What you'll get in this 6-month course</h2>
+            <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-md);">
+                <ul>
+                    <li>6 months structured curriculum for the **<span id="level-text">General</span>** track.</li>
+                    <li>Embedded code workspace with **keyboard-first shortcuts** (VS Code shell).</li>
+                    <li>**Audio-guided** lessons and embedded video tutorials.</li>
+                    <li>AI performance rater & monthly skill checks.</li>
+                </ul>
+                <ul>
+                    <li>Focus on **<span id="focus-text">Core Concepts</span>** fundamentals.</li>
+                    <li>Accessibility (a11y) training integrated into every module.</li>
+                    <li>Certificate of completion upon successful project submission.</li>
+                    <li>Access to the **Aura AI Assistant** for real-time help.</li>
+                </ul>
+            </div>
+            
+            <hr>
+
+            <h3>🛠️ Integrated Tool Workspaces</h3>
+            <p style="color:var(--text-muted)">Select your preferred environment to launch the integrated workspace:</p>
+            <div class="tools" role="list">
+                <div class="tool" role="listitem">VS Code (Monaco) — <a href="#workspace" style="color:var(--text-primary)">Launch</a></div>
+                <div class="tool" role="listitem">Terminal — <a href="#workspace" style="color:var(--text-primary)">Launch</a></div>
+                <div class="tool" role="listitem">Git GUI — <a href="#workspace" style="color:var(--text-primary)">Launch</a></div>
+            </div>
+
+            <hr>
+
+            <h3>Lesson preview (video)</h3>
+            <p style="color:var(--text-muted)">Get a quick look at the format and accessibility features of a standard lesson.</p>
+            
+            <div class="video-responsive-container">
+                <iframe 
+                    id="course-video-frame" 
+                    class="course-video-frame"
+                    title="Course lesson video preview" 
+                    src="" allowfullscreen 
+                    aria-label="Course lesson video preview">
+                </iframe>
+            </div>
+
+            <div class="pricing-bar">
+                <p>
+                    Pricing: Free preview available. Full course Premium: (₦20,000 for Nigeria / $50 for International)
+                </p>
+                <a class="button primary" href=" {{ url_for('pricing') }}">Upgrade To Premium →</a>
+            </div>
+
+            <hr>
+            
+            <div id="workspace" style="margin-top:var(--space-lg);">
+                <h4>Embedded Workspace Placeholder (Live Demo)</h4>
+                <iframe 
+                    class="workspace-frame"
+                    title="Embedded Workspace Live Demo" 
+                    srcdoc="<!doctype html><html><body style='font-family:monospace;background:#1e293b;color:#e2e8f0;padding:15px;font-size:14px'>This is a **keyboard-accessible** embedded code workspace placeholder. Replace with a real monaco/vscode web instance in production.<pre tabindex='0' aria-label='Sample code'>// index.html\nconsole.log('Hello Aura Skills Learner!');\n// Press Ctrl+S to save, Ctrl+O to open file browser (placeholder functionality)</pre></body></html>">
+                </iframe>
+            </div>
+
+            <h4 style="margin-top:var(--space-lg);">🤖 AI Performance Rater</h4>
+            <div class="ai-rater-card">
+                <p style="color:var(--text-muted)">Your **AI Rater** will evaluate your projects for completion and quality, provide voice and text feedback, and assign a verifiable skill score. (UI placeholder — backend AI integration required.)</p>
+                <button class="button secondary" onclick="alert('Run evaluation (placeholder)')">Run evaluation</button>
+            </div>
+            
+        </section>
+    </div>
+    
+    <div id="premium-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-content">
+            <h3 id="modal-title">✨ Upgrade to Premium!</h3>
+            <p>
+                Unlock **all 6 months** of content, the **Aura AI Assistant**, and verifiable skill certification.
+            </p>
+            <p style="font-weight: 600;">Don't miss out on your career jumpstart!</p>
+            <div class="modal-buttons">
+                <button class="button primary" onclick="acceptPremium()">Upgrade Now</button>
+                <button class="button secondary" onclick="rejectPremium()">No, thanks</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Define the map of skill/level to YouTube video IDs
+        const VIDEO_MAP = {
+            'webdev': {
+                'beginner': 'z0CgQG4893w', // Example ID: HTML/CSS Intro
+                'intermediate': 'YgY2r4d86lU', // Example ID: JavaScript DOM
+                'professional': 'CVpU_c_rS0Q', // Example ID: React/Framework
+            },
+            'graphic': {
+                'beginner': 'T4yA_eE4N4g', // Example ID: Canva Basics
+                'intermediate': 'L80L-sV6sO0', // Example ID: Photoshop Layers
+                'professional': 'h9eA1W1b7gM', // Example ID: Design Systems
+            },
+            'data': {
+                'general': '3e498D7QxWw', // Example ID: Python Data Analysis
+            },
+            'marketing': {
+                'general': 'n_f_m3K6W0A', // Example ID: SEO Strategy
+            },
+            // Fallback for all other skills (default video)
+            'default': 'dQw4w9WgXcQ' // Rick Roll - Classic Placeholder
+        };
+
+        // Utility to get URL parameters
+        function getUrlParameter(name) {
+            name = name.replace(/[\[]/, '\\[').replace(/[\]]/, '\\]');
+            const regex = new RegExp('[\\?&]' + name + '=([^&#]*)');
+            const results = regex.exec(location.search);
+            return results === null ? '' : decodeURIComponent(results[1].replace(/\+/g, ' '));
+        }
+
+        // Utility to capitalize the first letter of each word
+        function titleCase(str) {
+            return str.replace(/\b\w/g, char => char.toUpperCase());
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const skillParam = getUrlParameter('skill');
+            const levelParam = getUrlParameter('level') || 'general'; // Default to 'general' if level is missing
+
+            const videoFrame = document.getElementById('course-video-frame');
+            const titleElement = document.getElementById('skill-title');
+            const levelTextElement = document.getElementById('level-text');
+            
+            let videoId = VIDEO_MAP.default;
+            let skillTitle = 'Unknown Skill';
+            let levelTitle = titleCase(levelParam); // e.g., 'beginner' -> 'Beginner'
+
+            // Determine Video ID and Title
+            if (skillParam in VIDEO_MAP) {
+                const skillMap = VIDEO_MAP[skillParam];
+                if (levelParam in skillMap) {
+                    videoId = skillMap[levelParam];
+                } else if ('general' in skillMap) {
+                    // Use the 'general' video if a specific level video isn't found
+                    videoId = skillMap.general;
+                }
+                
+                // Set the Title based on the skill parameter (requires server-side mapping for full title)
+                // For this example, we'll manually map a few for demonstration
+                switch(skillParam) {
+                    case 'webdev': skillTitle = 'Web Development'; break;
+                    case 'graphic': skillTitle = 'Graphic Design'; break;
+                    case 'data': skillTitle = 'Data Science'; break;
+                    case 'marketing': skillTitle = 'Digital Marketing'; break;
+                    case 'uiux': skillTitle = 'UI/UX Design'; break;
+                    default: skillTitle = titleCase(skillParam.replace(/dev/g, ' Development')); break;
+                }
+            }
+            
+            // 1. Update the Page Title
+            if (levelParam === 'general') {
+                titleElement.textContent = `${skillTitle} Track 🚀`;
+            } else {
+                titleElement.textContent = `${skillTitle} — ${levelTitle} Track 🚀`;
+            }
+
+            // 2. Update the Level Text in the list
+            if (levelTextElement) {
+                 levelTextElement.textContent = levelTitle;
+            }
+
+            // 3. Embed the YouTube Video
+            const embedUrl = `https://www.youtube.com/embed/${videoId}?rel=0&showinfo=0&autoplay=0`;
+            videoFrame.src = embedUrl;
+
+            // Optional: Modal functions (retained from original for structural completeness)
+            const modal = document.getElementById('premium-modal');
+            const pricingUrl = "{{ url_for('pricing') }}";
+
+            function showModal() {
+                modal.style.display = 'flex';
+            }
+
+            function acceptPremium() {
+                window.location.href = pricingUrl;
+            }
+
+            function rejectPremium() {
+                modal.style.display = 'none';
+            }
+            // Add global access to modal functions
+            window.acceptPremium = acceptPremium;
+            window.rejectPremium = rejectPremium;
+            
+            // Set a timer to show the modal every 5 minutes (300000ms)
+            // Note: This logic is still here from the original request but is generally intrusive.
+            // setInterval(showModal, 300000); 
+            
+        });
+    </script>
+</body>
+</html>

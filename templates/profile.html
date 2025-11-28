@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Profile — Aura Skills</title>
+    <link rel="stylesheet" href="../static/styles.css">
+    <style>
+        /* Specific CSS for Profile Layout (from your original code) */
+        /* ... existing profile CSS ... */
+        .profile-grid {
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-lg);
+        }
+        .detail-item {
+            padding: var(--space-sm) 0;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+        }
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+        .detail-item strong {
+            margin-right: var(--space-sm);
+            min-width: 150px; 
+            color: var(--accent-light); 
+        }
+        .edit-link {
+            font-size: 0.9em;
+            margin-left: var(--space-md);
+            color: var(--secondary);
+            font-weight: 600;
+            cursor: pointer; /* Important for links that trigger modals/JS */
+        }
+        @media (max-width: 768px) {
+            .profile-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* 👇 Existing Modal CSS Styles */
+        .modal {
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+            display: none; /* Hidden by default */
+        }
+        .modal-content {
+            background-color: var(--bg-card);
+            margin: 15% auto; /* 15% from the top and centered */
+            padding: 20px;
+            border: 1px solid var(--border);
+            width: 80%; /* Could be adjusted */
+            max-width: 400px;
+            border-radius: var(--radius-md);
+        }
+        .close-button {
+            color: var(--text-muted);
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        .close-button:hover, .close-button:focus {
+            color: var(--text);
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        /* Basic Flash Message Styling (Assuming your styles.css handles .message or .flashes) */
+        .flashes {
+            list-style: none;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 4px;
+        }
+        .flashes li.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .flashes li.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        /* 👇 Accessibility Radio Buttons for Font Size Modal */
+        .radio-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .radio-label {
+            display: block;
+            padding: 10px 15px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-weight: 600;
+        }
+        .radio-label:hover {
+            background-color: var(--bg-hover);
+        }
+        input[type="radio"] {
+            display: none;
+        }
+        input[type="radio"]:checked + .radio-label {
+            background-color: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <a href="#main" class="skip-link">Skip to main content</a>
+    <div class="container wrap">
+        
+        <header>
+            <a href="{{ url_for('dashboard') }}" class="button" style="padding: 8px 16px;">← Back to Dashboard</a>
+        </header>
+
+        <main id="main">
+            <h1>Your Profile & Settings 👤</h1>
+            
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <ul class="flashes">
+                {% for category, message in messages %}
+                <li class="message {{ category }}">{{ message }}</li>
+                {% endfor %}
+                </ul>
+            {% endif %}
+            {% endwith %}
+
+            {% if success_message %}
+                <div class="message success">{{ success_message }}</div>
+            {% endif %}
+            
+            {% if errors.general %}
+                <div class="message error">{{ errors.general }}</div>
+            {% endif %}
+            
+            <div class="grid profile-grid">
+                
+                <div class="card">
+                    <h2>Account Information</h2>
+                    
+                    <form method="POST" action="{{ url_for('profile') }}">
+                        <input type="hidden" name="form_type" value="general_update">
+                        <div class="detail-item">
+                            <strong>Name:</strong> 
+                            <input type="text" name="name" value="{{ user.name }}" required> 
+                        </div>
+                        {% if errors.name %}
+                            <p class="error-text">{{ errors.name }}</p>
+                        {% endif %}
+                        
+                        <div class="detail-item">
+                            <strong>Email:</strong> 
+                            <input type="email" name="email" value="{{ user.email }}" required>
+                        </div>
+                        {% if errors.email %}
+                            <p class="error-text">{{ errors.email }}</p>
+                        {% endif %}
+
+                        <div class="detail-item">
+                            <strong>Password:</strong> ******** <a href="#" class="edit-link" id="openPasswordModal">Reset</a>
+                        </div>
+                        
+                        <div class="detail-item">
+                            <strong>Membership Tier:</strong> FREE <a href="{{ url_for('pricing') }}" class="edit-link">Upgrade</a>
+                        </div>
+                        
+                        <button class="button primary" style="margin-top:var(--space-md)">Save Name & Email</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h2>Course & Accessibility Status</h2>
+                    <div class="detail-item">
+                        <strong>Active Courses:</strong> 2 <a href="{{ url_for('dashboard') }}" class="edit-link">View</a>
+                    </div>
+                    <div class="detail-item">
+                        <strong>Next Billing Date:</strong> 2026-01-15 <a href="#" class="edit-link">Manage Payment</a>
+                    </div>
+                    <div class="detail-item">
+                        <strong>Voice Guidance:</strong> Enabled <a href="#" class="edit-link">Manage</a>
+                    </div>
+                    <div class="detail-item">
+                        <strong>Font Size:</strong> <span id="currentFontSizeStatus">Normal</span> <a href="#" class="edit-link" id="openFontSizeModal">Manage</a>
+                    </div>
+                </div>
+                
+            </div>
+            
+            <div class="card" style="margin-top:var(--space-lg); border: 1px solid rgba(255, 0, 0, 0.3); background: rgba(255, 0, 0, 0.05);">
+                <h3>Danger Zone</h3>
+                <p style="color:var(--text-muted); margin-bottom:var(--space-md)">Permanently delete your Aura Skills account and all associated learning data.</p>
+                <button class="button" style="background: #dc2626; color: white;" onclick="alert('Account Deletion Requested (Placeholder)')">Delete Account</button>
+            </div>
+        </main>
+        
+        <footer>
+            <div>© Aura Skills — inclusive learning • <a href="contact.html">Contact & Support</a> • <a href="about.html">About</a></div>
+        </footer>
+    </div>
+    
+    <div id="passwordModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" id="closePasswordModal">&times;</span>
+            <h2>Change Password</h2>
+            
+            <form method="POST" action="{{ url_for('profile') }}">
+                <input type="hidden" name="form_type" value="password_update">
+                
+                <label for="old_password">Current Password (Required)</label>
+                <input type="password" id="old_password" name="old_password" required>
+                {% if errors.old_password %}
+                    <p class="error-text">{{ errors.old_password }}</p>
+                {% endif %}
+                
+                <label for="new_password">New Password</label>
+                <input type="password" id="new_password" name="new_password" required>
+                {% if errors.new_password %}
+                    <p class="error-text">{{ errors.new_password }}</p>
+                {% endif %}
+                
+                <button type="submit" class="button primary" style="margin-top: var(--space-md);">Update Password</button>
+            </form>
+        </div>
+    </div>
+    
+    <div id="fontSizeModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" id="closeFontSizeModal">&times;</span>
+            <h2>Adjust Text Size</h2>
+            <p style="margin-bottom: 20px;">This setting will be applied across all pages.</p>
+            
+            <div class="radio-group">
+                <input type="radio" id="size-normal" name="font_size" value="normal" checked>
+                <label for="size-normal" class="radio-label">1.0X Normal</label>
+
+                <input type="radio" id="size-medium" name="font_size" value="medium">
+                <label for="size-medium" class="radio-label">1.15X Medium</label>
+
+                <input type="radio" id="size-large" name="font_size" value="large">
+                <label for="size-large" class="radio-label">1.30X Large</label>
+            </div>
+            
+            <button class="button primary" id="saveFontSizeBtn" style="margin-top: var(--space-lg);">Save Preference</button>
+
+        </div>
+    </div>
+    
+    <script>
+        // --- Existing Password Modal Logic ---
+        const passwordModal = document.getElementById("passwordModal");
+        const openPasswordBtn = document.getElementById("openPasswordModal");
+        const closePasswordBtn = document.getElementById("closePasswordModal");
+
+        openPasswordBtn.onclick = function() { passwordModal.style.display = "block"; }
+        closePasswordBtn.onclick = function() { passwordModal.style.display = "none"; }
+        // Keep the password modal open if there were errors
+        {% if errors.old_password or errors.new_password %}
+            passwordModal.style.display = "block";
+        {% endif %}
+
+        // --- Font Size Logic ---
+        const fontSizeModal = document.getElementById("fontSizeModal");
+        const openFontSizeBtn = document.getElementById("openFontSizeModal");
+        const closeFontSizeBtn = document.getElementById("closeFontSizeModal");
+        const fontSizeRadios = document.querySelectorAll('input[name="font_size"]');
+        const saveFontSizeBtn = document.getElementById("saveFontSizeBtn");
+        const currentStatusSpan = document.getElementById("currentFontSizeStatus");
+        const bodyElement = document.body;
+
+        const FONT_SIZE_KEY = 'aura_font_size'; // Key for localStorage
+
+        // Helper to update the status text in the profile card
+        function updateStatusText(size) {
+            if (currentStatusSpan) {
+                switch (size) {
+                    case 'normal':
+                        currentStatusSpan.textContent = 'Normal';
+                        break;
+                    case 'medium':
+                        currentStatusSpan.textContent = 'Medium (15% Increase)';
+                        break;
+                    case 'large':
+                        currentStatusSpan.textContent = 'Large (30% Increase)';
+                        break;
+                    default:
+                        currentStatusSpan.textContent = 'Normal';
+                }
+            }
+        }
+
+        // 1. Function to apply the saved preference on page load and save
+        function applyFontSizePreference() {
+            const savedSize = localStorage.getItem(FONT_SIZE_KEY) || 'normal';
+            
+            // Remove all possible font size classes
+            bodyElement.classList.remove('font-size-medium', 'font-size-large');
+            
+            // Apply the relevant class if not 'normal'
+            if (savedSize !== 'normal') {
+                bodyElement.classList.add('font-size-' + savedSize);
+            }
+            
+            updateStatusText(savedSize);
+            
+            // Check the correct radio button in the modal
+            const radioToSelect = document.getElementById('size-' + savedSize);
+            if (radioToSelect) {
+                radioToSelect.checked = true;
+            }
+        }
+
+        // 2. Function to handle saving the new preference
+        function saveFontSizePreference() {
+            let selectedSize = 'normal';
+            fontSizeRadios.forEach(radio => {
+                if (radio.checked) {
+                    selectedSize = radio.value;
+                }
+            });
+
+            // Save to Local Storage
+            localStorage.setItem(FONT_SIZE_KEY, selectedSize);
+
+            // Apply immediately to the current page
+            applyFontSizePreference(); 
+
+            // Close the modal and show confirmation
+            fontSizeModal.style.display = "none";
+            alert('Font size preference saved and applied across the site!'); 
+        }
+
+        // Event Listeners for the Font Size Modal
+        openFontSizeBtn.onclick = function(e) { 
+            e.preventDefault();
+            // Ensure the correct radio button is checked before opening
+            applyFontSizePreference(); 
+            fontSizeModal.style.display = "block"; 
+        }
+
+        closeFontSizeBtn.onclick = function() { 
+            fontSizeModal.style.display = "none"; 
+        }
+        
+        saveFontSizeBtn.onclick = saveFontSizePreference;
+
+        // 3. Apply preference when the page loads (CRITICAL for site-wide effect)
+        document.addEventListener('DOMContentLoaded', applyFontSizePreference);
+        // Also call it immediately 
+        applyFontSizePreference();
+
+
+        // --- Existing Global Window Click Logic ---
+        window.onclick = function(event) {
+            if (event.target == passwordModal) {
+                passwordModal.style.display = "none";
+            }
+            // Added check for new modal
+            if (event.target == fontSizeModal) {
+                fontSizeModal.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>

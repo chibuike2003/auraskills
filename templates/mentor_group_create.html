@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Create Group{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto py-12">
+  <div class="bg-white rounded-lg shadow p-6">
+    <h2 class="font-semibold">Create a Group</h2>
+    <form action="{{ url_for('mentor_group_create') }}" method="post" class="mt-4 space-y-4">
+      <div>
+        <label class="text-sm font-medium">Group name</label>
+        <input name="name" required class="mt-1 block w-full rounded-md border-gray-200 p-3" />
+      </div>
+      <div>
+        <label class="text-sm font-medium">Description</label>
+        <textarea name="description" rows="3" class="mt-1 block w-full rounded-md border-gray-200 p-3"></textarea>
+      </div>
+      <div>
+        <label class="text-sm font-medium">Add mentees (comma separated emails)</label>
+        <input name="mentees" placeholder="alice@example.com, bob@example.com" class="mt-1 block w-full rounded-md border-gray-200 p-3" />
+      </div>
+      <div class="flex justify-end">
+        <button class="bg-indigo-600 text-white px-4 py-2 rounded">Create Group</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

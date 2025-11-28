@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6-Month Full-Stack Scheme of Work (Laravel/MySQL)</title>
+    <style>
+        /* General Styles */
+        :root {
+            --primary-color: #007bff; /* Blue */
+            --secondary-color: #6c757d; /* Gray */
+            --success-color: #28a745; /* Green */
+            --warning-color: #ffc107; /* Yellow */
+            --danger-color: #dc3545; /* Red */
+            --background-color: #f8f9fa;
+            --card-background: #ffffff;
+            --font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            --border-radius: 8px;
+        }
+
+        body {
+            font-family: var(--font-family);
+            line-height: 1.6;
+            margin: 0;
+            padding: 0;
+            background-color: var(--background-color);
+            color: #343a40;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+            padding: 30px;
+            background: var(--card-background);
+            border-bottom: 4px solid var(--primary-color);
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 {
+            color: #212529;
+            font-size: 2.8em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: var(--secondary-color);
+            font-size: 1.1em;
+        }
+
+        /* Roadmap Section */
+        .level-section {
+            margin-bottom: 60px;
+            padding: 30px;
+            background: var(--card-background);
+            border-radius: var(--border-radius);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .level-section h2 {
+            font-size: 2em;
+            color: var(--primary-color);
+            border-bottom: 3px solid #e9ecef;
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+        }
+
+        /* Grading Labels */
+        .grade-tag {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+            margin-left: 15px;
+            color: white;
+            text-transform: uppercase;
+        }
+
+        .beginner-tag { background-color: var(--success-color); }
+        .intermediate-tag { background-color: var(--warning-color); color: #343a40; }
+        .professional-tag { background-color: var(--danger-color); }
+
+        /* Table Styles */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-top: 20px;
+            overflow: hidden; /* For rounding table corners */
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+            vertical-align: top;
+        }
+
+        th {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f1f1f1;
+        }
+
+        /* Project Row Styling */
+        .project-row td {
+            background-color: #e9f5ff;
+            font-weight: bold;
+            color: #0056b3;
+            border-top: 2px solid var(--primary-color);
+        }
+
+        /* Emphasis */
+        td strong {
+            color: #0056b3;
+        }
+
+        /* Responsive Design (Simplified for brevity) */
+        @media (max-width: 992px) {
+            table {
+                font-size: 0.9em;
+            }
+            th, td {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>6-Month Scheme of Work</h1>
+        <p>Full-Stack Development (HTML, CSS, JS, Bootstrap, GitHub, MySQL, PHP Laravel)</p>
+    </header>
+
+    <div class="level-section">
+        <h2>👶 Beginner (Months 1-2): Foundations and Front-End Focus <span class="grade-tag beginner-tag">Beginner</span></h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Course/Topic</th>
+                    <th>HTML & CSS</th>
+                    <th>JavaScript</th>
+                    <th>Bootstrap</th>
+                    <th>GitHub</th>
+                    <th>PHP/MySQL/Laravel</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>**Structure & Styling**</td>
+                    <td>**HTML5** (Semantics, Forms), **CSS3** (Box Model, Typography).</td>
+                    <td>Variables, Data Types, Control Flow (If/Else, Loops).</td>
+                    <td>Introduction to **Grid/Layouts**. Common Components (Navbar, Buttons).</td>
+                    <td>**Account Setup**. Clone, Commit, Push, Pull.</td>
+                    <td>Local Server Setup (**XAMPP/Laragon**). PHP Syntax Basics.</td>
+                </tr>
+                <tr>
+                    <td>**Layout & Interactivity**</td>
+                    <td>**Flexbox & Grid** basics. **Responsive Design** (Media Queries).</td>
+                    <td>**DOM Manipulation**, Event Listeners, Basic Functions.</td>
+                    <td>Using **Utility Classes** (Spacing, Color, Text). Overriding styles.</td>
+                    <td>**README.md** documentation. Simple Branching & Merging.</td>
+                    <td>**MySQL** basics (creating DB, tables). Simple SQL (SELECT, INSERT).</td>
+                </tr>
+                <tr class="project-row">
+                    <td>**Key Project**</td>
+                    <td colspan="5">A **Responsive Portfolio/Company Page** and a basic **Calculator** or **To-Do List**.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="level-section">
+        <h2>🚀 Intermediate (Months 3-4): Full-Stack Integration and Framework Mastery <span class="grade-tag intermediate-tag">Intermediate</span></h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Course/Topic</th>
+                    <th>HTML & CSS</th>
+                    <th>JavaScript</th>
+                    <th>Bootstrap</th>
+                    <th>GitHub</th>
+                    <th>PHP/MySQL/Laravel</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>**Front-End Integration**</td>
+                    <td>**Blade Templating** (Layouts, Includes, Components). HTML Form Refinement.</td>
+                    <td>**ES6 Features** (Arrow Functions), **AJAX/Fetch** (consuming data).</td>
+                    <td>Integrating **Bootstrap via Vite**. Customizing components.</td>
+                    <td>**Forking/Contributing** basics. **GitHub Issues** (bug tracking).</td>
+                    <td>**PHP OOP** (Classes, Objects). **Laravel Setup** (Artisan, Routing, Controllers).</td>
+                </tr>
+                <tr>
+                    <td>**Data & Core Logic**</td>
+                    <td>Refine **Accessibility** (ARIA). Clean CSS architecture (e.g., BEM naming).</td>
+                    <td>**Promises & `async/await`** for cleaner operations.</td>
+                    <td>Using Bootstrap for form styling and **Validation Feedback**.</td>
+                    <td>**Pull Requests** (review and merging workflow).</td>
+                    <td>**Eloquent ORM** (Models, CRUD, Relationships). **Migrations & Seeders**. **Form Validation**.</td>
+                </tr>
+                <tr class="project-row">
+                    <td>**Key Project**</td>
+                    <td colspan="5">A **Full-Stack Blog Platform** with data storage, a CRUD interface, and integrated user authentication.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="level-section">
+        <h2>🌟 Professional (Months 5-6): Architecture, Security, and Deployment <span class="grade-tag professional-tag">Professional</span></h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Course/Topic</th>
+                    <th>HTML & CSS</th>
+                    <th>JavaScript</th>
+                    <th>Bootstrap</th>
+                    <th>GitHub</th>
+                    <th>PHP/MySQL/Laravel</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>**Security & Architecture**</td>
+                    <td>**Frontend Performance** (Lazy loading). **Core Web Vitals** review.</td>
+                    <td>**TypeScript** basics. Module patterns. Working with **Vite** config.</td>
+                    <td>Advanced theming/overriding Bootstrap with **SASS/SCSS**.</td>
+                    <td>**Code Review Standards**. Utilizing **GitHub Actions** (CI/CD basics).</td>
+                    <td>**Authentication & Authorization** (Gates/Policies). **Advanced Eloquent** (Relationships, Query Scopes).</td>
+                </tr>
+                <tr>
+                    <td>**Optimization & DevOps**</td>
+                    <td>**Advanced Layout** principles.</td>
+                    <td>**Unit Testing** with Jest/Vitest for front-end logic.</td>
+                    <td>Ensuring **cross-browser/device consistency**.</td>
+                    <td>**Security Auditing** (**Dependabot/CodeQL**). Advanced Git commands (rebase, cherry-pick).</td>
+                    <td>**RESTful API** Development (**Laravel Sanctum**). **Queues/Jobs**. **Deployment** to Cloud/VPS.</td>
+                </tr>
+                <tr class="project-row">
+                    <td>**Key Project**</td>
+                    <td colspan="5">A **E-commerce/CRM Clone** with user roles, an API, testing implemented, and full deployment to a live, production environment.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+</body>
+</html>

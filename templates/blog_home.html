@@ -1,0 +1,94 @@
+{% extends "base1.html" %}
+
+{% block title %}All Blog Posts{% endblock %}
+
+{% block content %}
+
+<header class="py-5 text-center bg-light rounded shadow-sm mb-5">
+    <h1 class="display-4 text-primary">AURA SKILL Blog</h1>
+    <p class="lead text-muted">Latest insights and updates from the AURA SKILL team.</p>
+    {% if current_user.name %}
+        <a href="{{ url_for('new_post') }}" class="btn btn-primary btn-lg mt-3">
+            <i class="bi bi-pencil-square me-2"></i> Create a New Post
+        </a>
+    {% endif %}
+</header>
+
+<div class="row">
+    <div class="col-lg-10 offset-lg-1">
+        
+        {% if posts %}
+            {% for post in posts %}
+            
+            <div class="card mb-4 shadow-sm post-summary-card">
+                <div class="row g-0">
+                    
+                    {# Check for media and display the first image/video as a thumbnail #}
+                    {% set first_media = post.media | selectattr('file_type', 'in', ['image', 'video']) | first %}
+                    
+                    {% if first_media %}
+                    <div class="col-md-3">
+                        <a href="{{ url_for('blog_post', slug=post.slug) }}" class="d-block h-100 overflow-hidden rounded-start">
+                            {% if first_media.file_type == 'image' %}
+                            <img src="{{ url_for('uploaded_file', filename=first_media.filename) }}" 
+                                 class="img-fluid w-100 h-100 object-fit-cover" 
+                                 alt="{{ post.title }} thumbnail" 
+                                 style="max-height: 200px;">
+                            {% elif first_media.file_type == 'video' %}
+                            <video muted preload="metadata" 
+                                   class="img-fluid w-100 h-100 object-fit-cover" 
+                                   style="max-height: 200px;">
+                                <source src="{{ url_for('uploaded_file', filename=first_media.filename) }}" 
+                                        type="{{ first_media.mime_type }}">
+                            </video>
+                            {% endif %}
+                        </a>
+                    </div>
+                    <div class="col-md-9">
+                    {% else %}
+                    <div class="col-12">
+                    {% endif %}
+                    
+                        <div class="card-body">
+                            <h2 class="card-title text-dark">
+                                <a href="{{ url_for('blog_post', slug=post.slug) }}" class="text-decoration-none text-dark">
+                                    {{ post.title }}
+                                </a>
+                            </h2>
+                            
+                            <h6 class="card-subtitle mb-3 text-muted">
+                                Posted by **{{ post.author.name }}** on {{ post.created_at.strftime('%B %d, %Y') }}
+                            </h6>
+                            
+                            {# Display a short excerpt of the content #}
+                            <p class="card-text text-truncate mb-3">{{ post.content | striptags | safe }}</p>
+                            
+                            {% if post.media %}
+                            <small class="text-secondary d-block mb-3">
+                                <i class="bi bi-paperclip me-1"></i> {{ post.media | length }} media file(s) attached
+                            </small>
+                            {% endif %}
+                            
+                            <a href="{{ url_for('blog_post', slug=post.slug) }}" class="btn btn-outline-primary btn-sm">
+                                Read Full Post &rarr;
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {% endfor %}
+        {% else %}
+            <div class="alert alert-warning text-center">
+                <h3>No blog posts have been published yet.</h3>
+                <p>Be the first to create one!</p>
+                {% if current_user.name %}
+                <a href="{{ url_for('new_post') }}" class="btn btn-warning mt-2">Start Posting</a>
+                {% endif %}
+            </div>
+        {% endif %}
+
+    </div>
+</div>
+
+{% endblock %}

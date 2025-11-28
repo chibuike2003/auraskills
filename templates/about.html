@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>About — Aura Skills</title>
+    <link rel="stylesheet" href="../static/styles.css">
+    <style>
+        /* Specific CSS for About Page */
+        .mission-statement {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .feature-grid {
+            margin-top: var(--space-lg);
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: var(--space-md);
+        }
+        .feature-card {
+            padding: var(--space-md);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            border-radius: var(--radius-md);
+        }
+        .feature-card h3 {
+            margin-top: 0;
+            font-size: 1.125rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .feature-card p {
+            color: var(--text-muted);
+            font-size: 0.9em;
+        }
+        .inclusive-section {
+            padding: var(--space-md);
+            background: var(--hover);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--accent);
+            margin-top: var(--space-lg);
+        }
+    </style>
+</head>
+<body>
+    <a href="#main" class="skip-link">Skip to main content</a>
+    <div class="container wrap" id="main">
+        
+        <header>
+            <a href="index.html" style="font-weight:600">← Home</a>
+            <h1>About Aura Skills: Inclusive Digital Learning 💡</h1>
+        </header>
+        
+        <section class="card" aria-labelledby="mission-heading">
+            <h2 id="mission-heading" style="margin-top:0;">Our Mission</h2>
+            <p class="mission-statement">
+                Aura Skills is built on the principle of **Universal Design**. We create highly accessible learning experiences for all users, primarily focusing on breaking barriers for individuals who are **blind or have low vision**.
+            </p>
+            <p style="color:var(--text-muted)">
+                We believe that every individual deserves equal access to high-demand technical skills like coding, data science, and digital marketing, regardless of their visual capabilities. We are pioneering a **truly non-visual approach** to digital skills training that benefits *everyone*.
+            </p>
+        </section>
+
+        <section class="inclusive-section" aria-labelledby="inclusive-heading">
+            <h2 id="inclusive-heading" style="margin-top:0;">Accessible Design Benefits Everyone 💪</h2>
+            <p style="color:var(--text-primary)">
+                The features we built for accessibility are also powerful tools for **fully-sighted users** looking for efficiency and deep focus:
+            </p>
+            <ul>
+                <li>**Increased Focus:** Audio-first guidance minimizes distraction, allowing you to focus purely on the code/workspace.</li>
+                <li>**Speed & Efficiency:** Keyboard-only navigation and shortcuts eliminate reliance on the mouse, leading to faster workflow adoption.</li>
+                <li>**Better Retention:** Learning through multiple modalities (audio, kinesthetic keyboard use, visual confirmation) enhances memory and skill retention.</li>
+            </ul>
+        </section>
+
+        <section aria-labelledby="method-heading">
+            <h2 id="method-heading" style="margin-top:var(--space-xl);">The Aura Methodology: Audio-First Learning 🎧</h2>
+            <div class="grid feature-grid">
+                
+                <div class="feature-card">
+                    <h3>🎙️ Audio-Guided Lessons</h3>
+                    <p>All lessons are designed around **voice guidance** and detailed audio descriptions, eliminating reliance on visual aids for instruction. Transcripts and keyboard controls are always primary.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <h3>⌨️ Keyboard-First Workspaces</h3>
+                    <p>We use custom-built, **accessible embedded sandboxes** (VS Code, Terminal, Canva-like tools) that are fully navigable and operable using only a keyboard and screen reader commands.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <h3>🤖 AI Performance Rater</h3>
+                    <p>Our custom AI evaluates submitted projects for correctness and style, providing **instant, voice-based feedback** and assigning a verifiable skill score, removing subjective human grading barriers.</p>
+                </div>
+            </div>
+            
+            <p style="margin-top:var(--space-lg); color:var(--text-muted)">
+                Our curriculum is built to be navigated entirely via keyboard and screen reader, making it a true alternative to traditionally visual-first courses. We focus on **practical projects** that simulate real-world job requirements.
+            </p>
+        </section>
+
+        <section class="card" style="margin-top:var(--space-xl);">
+            <h2>Get Started Today</h2>
+            <p style="color:var(--text-muted)">Ready to begin your journey in digital skills? Explore our course catalog or reach out to our support team.</p>
+            <div style="display:flex; gap:var(--space-md); margin-top:var(--space-md);">
+                <a class="button primary" href="courses.html">Explore Courses →</a>
+                <a class="button secondary" href="contact.html">Contact Support</a>
+            </div>
+        </section>
+        
+        <footer>
+            <div style="margin-top:var(--space-xl); border-top:1px solid var(--border); padding-top:var(--space-md); color:var(--text-muted); font-size:0.8em;">
+                Aura Skills is committed to WCAG 2.1 AA standards and continuous accessibility improvement.
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Community & File Uploader</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-active { @apply border-b-4 border-indigo-500 text-indigo-700 font-bold; }
+        /* Simple SVG spinner for loading states */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 1.5rem;
+            height: 1.5rem;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen p-4 sm:p-8">
+
+    <div class="max-w-4xl mx-auto bg-white shadow-2xl rounded-xl p-6 md:p-10">
+        <h1 class="text-3xl font-extrabold text-gray-900 mb-6 text-center">
+            Community Platform Tools
+        </h1>
+        <div id="auth-status" class="text-xs text-center mb-4 text-gray-500">
+            Initializing...
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="flex border-b border-gray-200 mb-8">
+            <button id="tab-create" onclick="showTab('create')" class="px-4 py-3 text-sm transition duration-150 ease-in-out tab-active">
+                Create Community
+            </button>
+            <button id="tab-upload" onclick="showTab('upload')" class="px-4 py-3 text-sm text-gray-600 hover:text-indigo-700 transition duration-150 ease-in-out">
+                Group File Uploader
+            </button>
+        </div>
+
+        <!-- Tab Content: Create Community -->
+        <div id="content-create" class="space-y-6">
+            <h2 class="text-xl font-semibold text-gray-800">New Community Details</h2>
+            <form id="community-form">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Community Name -->
+                    <div>
+                        <label for="community-name" class="block text-sm font-medium text-gray-700 mb-1">Community Name</label>
+                        <input type="text" id="community-name" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+
+                    <!-- Profile Pic Upload -->
+                    <div>
+                        <label for="profile-pic" class="block text-sm font-medium text-gray-700 mb-1">Profile Picture (PNG/JPG)</label>
+                        <input type="file" id="profile-pic" accept="image/png, image/jpeg" required class="block w-full text-sm text-gray-500
+                            file:mr-4 file:py-2 file:px-4
+                            file:rounded-full file:border-0
+                            file:text-sm file:font-semibold
+                            file:bg-indigo-50 file:text-indigo-700
+                            hover:file:bg-indigo-100
+                        ">
+                    </div>
+                </div>
+
+                <!-- Description -->
+                <div class="mt-6">
+                    <label for="community-desc" class="block text-sm font-medium text-gray-700 mb-1">Community Description</label>
+                    <textarea id="community-desc" rows="3" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+                </div>
+
+                <div class="mt-8">
+                    <button type="submit" id="create-btn" class="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-xl shadow-lg text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150 ease-in-out">
+                        <span id="create-btn-text">Create Community</span>
+                        <div id="create-btn-spinner" class="spinner ml-2 hidden"></div>
+                    </button>
+                    <div id="community-message" class="mt-3 text-sm p-3 rounded-lg hidden"></div>
+                </div>
+            </form>
+
+            <div class="mt-10 pt-6 border-t border-gray-200">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Existing Communities</h3>
+                <div id="communities-list" class="space-y-4">
+                    <p class="text-gray-500 text-sm" id="loading-communities">Loading communities...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Content: File Uploader -->
+        <div id="content-upload" class="hidden space-y-6">
+            <h2 class="text-xl font-semibold text-gray-800">Upload Any File to Group</h2>
+            <form id="file-upload-form">
+                <label for="group-file" class="block text-sm font-medium text-gray-700 mb-1">Select File (Any Type)</label>
+                <input type="file" id="group-file" required class="block w-full text-sm text-gray-500
+                    file:mr-4 file:py-2 file:px-4
+                    file:rounded-full file:border-0
+                    file:text-sm file:font-semibold
+                    file:bg-green-50 file:text-green-700
+                    hover:file:bg-green-100
+                ">
+
+                <div class="mt-8">
+                    <button type="submit" id="upload-btn" class="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-xl shadow-lg text-sm font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-150 ease-in-out">
+                        <span id="upload-btn-text">Upload File</span>
+                        <div id="upload-btn-spinner" class="spinner ml-2 hidden"></div>
+                    </button>
+                    <div id="upload-message" class="mt-3 text-sm p-3 rounded-lg hidden"></div>
+                </div>
+            </form>
+
+            <div class="mt-10 pt-6 border-t border-gray-200">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Last Uploaded File Link</h3>
+                <p id="uploaded-link-container" class="break-words text-sm text-gray-600">
+                    <span class="text-gray-400">No file uploaded yet.</span>
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, onSnapshot, query, setLogLevel as setFirestoreLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+
+        // IMPORTANT: Set debug level for detailed Firebase logs
+        setFirestoreLogLevel('debug');
+
+        // Global variables provided by the Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db = null;
+        let auth = null;
+        let storage = null;
+        let userId = null;
+        let isAuthReady = false;
+
+        // --- Utility Functions ---
+
+        /** Shows a status message */
+        function showMessage(elementId, message, isSuccess = true) {
+            const el = document.getElementById(elementId);
+            el.textContent = message;
+            el.className = `mt-3 text-sm p-3 rounded-lg ${isSuccess ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`;
+            el.style.display = 'block';
+            setTimeout(() => { el.style.display = 'none'; }, 5000);
+        }
+
+        /** Toggles the loading state of a button */
+        function toggleLoading(buttonId, spinnerId, isLoading, defaultText) {
+            const button = document.getElementById(buttonId);
+            const text = document.getElementById(`${buttonId}-text`);
+            const spinner = document.getElementById(spinnerId);
+
+            button.disabled = isLoading;
+            if (isLoading) {
+                text.textContent = 'Processing...';
+                spinner.classList.remove('hidden');
+            } else {
+                text.textContent = defaultText;
+                spinner.classList.add('hidden');
+            }
+        }
+
+        /** Base path for public Firestore data */
+        function getPublicCollectionPath(collectionName) {
+            return `artifacts/${appId}/public/data/${collectionName}`;
+        }
+
+        // --- Firebase Initialization and Auth ---
+
+        try {
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            storage = getStorage(app);
+
+            // Listen for auth state changes to set userId and auth readiness
+            onAuthStateChanged(auth, async (user) => {
+                if (user) {
+                    userId = user.uid;
+                    document.getElementById('auth-status').textContent = `Authenticated as User ID: ${userId}`;
+                } else {
+                    // This runs if sign-in fails or if not token is provided
+                    userId = crypto.randomUUID(); // Fallback for unauthenticated operations
+                    document.getElementById('auth-status').textContent = `Signed in anonymously. User ID: ${userId}`;
+                }
+                isAuthReady = true;
+                // Once authenticated, start listening to the communities
+                if (db) {
+                    setupCommunityListener();
+                }
+            });
+
+            // Sign in using the custom token or anonymously if not available
+            if (initialAuthToken) {
+                await signInWithCustomToken(auth, initialAuthToken);
+            } else {
+                await signInAnonymously(auth);
+            }
+        } catch (error) {
+            console.error("Firebase initialization or authentication failed:", error);
+            document.getElementById('auth-status').textContent = `Authentication Error: ${error.message}`;
+        }
+
+
+        // --- Community Management Logic ---
+
+        document.getElementById('community-form').addEventListener('submit', handleCreateCommunity);
+
+        async function handleCreateCommunity(event) {
+            event.preventDefault();
+            if (!isAuthReady || !db || !storage) {
+                showMessage('community-message', 'App is still initializing. Please wait.', false);
+                return;
+            }
+
+            const name = document.getElementById('community-name').value.trim();
+            const desc = document.getElementById('community-desc').value.trim();
+            const fileInput = document.getElementById('profile-pic');
+            const file = fileInput.files[0];
+
+            if (!name || !desc || !file) return;
+
+            toggleLoading('create-btn', 'create-btn-spinner', true, 'Create Community');
+
+            try {
+                // 1. Generate a unique ID for the community
+                const communityId = crypto.randomUUID();
+
+                // 2. Upload Profile Picture to Firebase Storage
+                const storagePath = `artifacts/${appId}/public/data/community_logos/${communityId}/${file.name}`;
+                const fileRef = storageRef(storage, storagePath);
+
+                const snapshot = await uploadBytes(fileRef, file);
+                const logoUrl = await getDownloadURL(snapshot.ref);
+
+                // 3. Save community data to Firestore
+                const communitiesCollection = collection(db, getPublicCollectionPath('communities'));
+
+                await addDoc(communitiesCollection, {
+                    id: communityId,
+                    name: name,
+                    description: desc,
+                    logoUrl: logoUrl,
+                    creatorId: userId,
+                    createdAt: Date.now()
+                });
+
+                showMessage('community-message', `Community "${name}" created successfully!`, true);
+                document.getElementById('community-form').reset();
+            } catch (error) {
+                console.error("Error creating community:", error);
+                showMessage('community-message', `Failed to create community: ${error.message}`, false);
+            } finally {
+                toggleLoading('create-btn', 'create-btn-spinner', false, 'Create Community');
+            }
+        }
+
+        function setupCommunityListener() {
+            const communitiesListEl = document.getElementById('communities-list');
+            const collectionPath = getPublicCollectionPath('communities');
+
+            // Set up a real-time listener
+            const q = query(collection(db, collectionPath));
+
+            onSnapshot(q, (snapshot) => {
+                document.getElementById('loading-communities').style.display = 'none';
+                communitiesListEl.innerHTML = '';
+
+                if (snapshot.empty) {
+                    communitiesListEl.innerHTML = '<p class="text-gray-500 text-sm">No communities found. Be the first to create one!</p>';
+                    return;
+                }
+
+                snapshot.docs.forEach(docSnapshot => {
+                    const data = docSnapshot.data();
+                    const item = document.createElement('div');
+                    item.className = 'flex items-center space-x-4 p-4 border border-gray-100 rounded-xl shadow-sm hover:shadow-md transition';
+                    item.innerHTML = `
+                        <img src="${data.logoUrl || 'https://placehold.co/60x60/818CF8/FFFFFF?text=Comm'}" 
+                             onerror="this.onerror=null; this.src='https://placehold.co/60x60/818CF8/FFFFFF?text=Comm';"
+                             class="w-12 h-12 rounded-full object-cover border-2 border-indigo-200">
+                        <div class="flex-grow">
+                            <p class="font-semibold text-gray-900">${data.name}</p>
+                            <p class="text-sm text-gray-600 truncate">${data.description}</p>
+                        </div>
+                        <span class="text-xs text-indigo-500">${new Date(data.createdAt).toLocaleDateString()}</span>
+                    `;
+                    communitiesListEl.appendChild(item);
+                });
+            }, (error) => {
+                console.error("Error listening to communities:", error);
+                communitiesListEl.innerHTML = `<p class="text-red-500 text-sm">Error loading communities: ${error.message}</p>`;
+            });
+        }
+
+        // --- General File Upload Logic ---
+
+        document.getElementById('file-upload-form').addEventListener('submit', handleFileUpload);
+
+        async function handleFileUpload(event) {
+            event.preventDefault();
+            if (!isAuthReady || !storage) {
+                showMessage('upload-message', 'App is still initializing. Please wait.', false);
+                return;
+            }
+
+            const fileInput = document.getElementById('group-file');
+            const file = fileInput.files[0];
+
+            if (!file) return;
+
+            toggleLoading('upload-btn', 'upload-btn-spinner', true, 'Upload File');
+
+            try {
+                // Storage path: artifacts/{appId}/public/data/group_files/{userId}/{filename}
+                const storagePath = `artifacts/${appId}/public/data/group_files/${userId}/${file.name}`;
+                const fileRef = storageRef(storage, storagePath);
+
+                // Upload the file bytes
+                const snapshot = await uploadBytes(fileRef, file);
+
+                // Get the public download URL
+                const downloadURL = await getDownloadURL(snapshot.ref);
+
+                // Display success message and link
+                showMessage('upload-message', `File "${file.name}" uploaded successfully!`, true);
+                
+                const linkContainer = document.getElementById('uploaded-link-container');
+                linkContainer.innerHTML = `
+                    <a href="${downloadURL}" target="_blank" class="text-indigo-600 hover:text-indigo-800 underline break-all font-mono">${downloadURL}</a>
+                    <button onclick="copyToClipboard('${downloadURL}', this)" class="ml-3 text-xs bg-gray-200 hover:bg-gray-300 px-2 py-1 rounded">Copy Link</button>
+                `;
+                document.getElementById('file-upload-form').reset();
+            } catch (error) {
+                console.error("Error uploading file:", error);
+                showMessage('upload-message', `Failed to upload file: ${error.message}`, false);
+            } finally {
+                toggleLoading('upload-btn', 'upload-btn-spinner', false, 'Upload File');
+            }
+        }
+
+        // --- UI Logic ---
+
+        window.showTab = function(tabName) {
+            const tabs = ['create', 'upload'];
+            tabs.forEach(tab => {
+                const btn = document.getElementById(`tab-${tab}`);
+                const content = document.getElementById(`content-${tab}`);
+
+                if (tab === tabName) {
+                    btn.classList.add('tab-active');
+                    btn.classList.remove('text-gray-600', 'hover:text-indigo-700');
+                    content.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('text-gray-600', 'hover:text-indigo-700');
+                    content.classList.add('hidden');
+                }
+            });
+        }
+        
+        // Function to copy text to clipboard (using document.execCommand for iFrame compatibility)
+        window.copyToClipboard = function(text, button) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                button.textContent = 'Copied!';
+                setTimeout(() => { button.textContent = 'Copy Link'; }, 2000);
+            } catch (err) {
+                console.error('Copy failed:', err);
+                button.textContent = 'Failed!';
+            }
+            document.body.removeChild(textarea);
+        };
+    </script>
+</body>
+</html>

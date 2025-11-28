@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Create Community{% endblock %}
+
+{% block content %}
+<h1 class="mt-4">Create New Community</h1>
+<hr>
+
+<form method="POST" action="{{ url_for('community_create') }}">
+    <div class="mb-3">
+        <label for="name" class="form-label">Community Name</label>
+        <input type="text" class="form-control" id="name" name="name" required>
+    </div>
+    <div class="mb-3">
+        <label for="description" class="form-label">Description</label>
+        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+    </div>
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" value="true" id="requires_approval" name="requires_approval">
+        <label class="form-check-label" for="requires_approval">
+            Require admin approval for new members
+        </label>
+    </div>
+    <button type="submit" class="btn btn-success">Create Community</button>
+</form>
+
+{% endblock %}

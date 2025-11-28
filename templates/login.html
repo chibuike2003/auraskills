@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Login — Aura Skills</title>
+    <link rel="stylesheet" href="../static/styles.css">
+</head>
+<body>
+    <a href="#main" class="skip-link">Skip to main content</a>
+    
+    <div class="container auth-container">
+        <header style="text-align:center; margin-bottom: var(--space-lg);">
+            <div class="logo" aria-hidden="true" style="margin: 0 auto;">AS</div>
+        </header>
+        
+        <main id="main" class="card">
+            <h1 style="margin-top:0; text-align: center;">Login to Aura Skills 🔑</h1>
+            
+            <form action="{{ url_for('login') }}" method="post" aria-label="Login form">
+                            
+                {% if errors and errors.general %}
+                <p style="color: red; font-weight: 600;">{{ errors.general }}</p>
+                {% endif %}
+
+                <label for="email">Email address</label>
+                <input id="email" name="email" type="text" required placeholder="your.name@example.com" 
+                       value="{{ values.email if values else '' }}">
+                {% if errors and errors.email %}
+                <p style="color: red; font-size: 0.9em; margin-top: -10px;">{{ errors.email }}</p>
+                {% endif %}
+                
+                <label for="password" style="margin-top: 15px;">Password</label>
+                <input id="password" name="password" type="password" required placeholder="••••••••">
+                {% if errors and errors.password %}
+                <p style="color: red; font-size: 0.9em; margin-top: -10px;">{{ errors.password }}</p>
+                {% endif %}
+                    <{% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            <ul class="flashes">
+                            {% for category, message in messages %}
+                            <li class="{{ category }}">{{ message }}</li>
+                            {% endfor %}
+                            </ul>
+                        {% endif %}
+                        {% endwith %}
+                <div style="display:flex; justify-content: space-between; align-items:center; margin-top:var(--space-lg)">
+                    <button type="submit" class="primary">Sign in</button>
+                    
+                    <a href="{{ url_for('signup') }}">Need an account? Sign up</a>
+                </div>
+                
+                <p style="text-align:right; margin-top:var(--space-sm)">
+    <a href="{{ url_for('forgot_password') }}">Forgot Password?</a>
+</p>
+            </form>
+        </main>
+    </div>
+</body>
+</html>

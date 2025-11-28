@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>{% block title %}Aura Skills — Accessible Learning{% endblock %}</title>
+    <meta name="description" content="Aura Skills — inclusive, accessible digital-skills learning for visually impaired learners." />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <link rel="icon" href="{{ url_for('static', filename='logo.png') }}" type="image/jpeg">
+    
+    {% block head_styles %}
+    <style>
+        /* --- 1. PRELOADER STYLES (Existing) --- */
+        #preloader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #f7f7f7;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+        #preloader.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        #preloader-logo {
+            width: 150px;
+            height: 150px;
+            animation: logo-rotate 5s linear infinite;
+            border-radius: 50%;
+        }
+        @keyframes logo-rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        /* --- END PRELOADER STYLES --- */
+
+        /* --- 2. SCREEN READER MODE STYLES (NEW) --- */
+        .accessibility-mode {
+            font-size: 1.15em; 
+            line-height: 1.7; 
+            letter-spacing: 0.03em; 
+            color: black !important; 
+            background-color: white !important;
+        }
+        .accessibility-mode a:focus,
+        .accessibility-mode button:focus,
+        .accessibility-mode input:focus,
+        .accessibility-mode textarea:focus {
+            outline: 3px solid #7a3a99; 
+            outline-offset: 2px;
+        }
+
+        /* --- 3. TOGGLE SWITCH STYLES (NEW) --- */
+        .sr-toggle-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+            margin: 0 10px;
+        }
+        .sr-toggle-label {
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 24px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: #3a997a; }
+        input:checked + .slider:before { transform: translateX(16px); }
+
+        /* Shared Modal Styling (Existing) */
+        .modal-backdrop {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.7); display: none; 
+            justify-content: center; align-items: center; z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-content h2 {
+            color: #7a3a99; 
+            margin-top: 0;
+        }
+        
+        .modal-btn-group button {
+            background-color: #3a997a;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            margin: 10px 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+        /* Specific style for the new "No Voice" button */
+        #no-voice-button {
+            background-color: #993a3a;
+        }
+        #no-voice-button:hover {
+            background-color: #7a2d2d;
+        }
+        .modal-btn-group button:hover:not(#no-voice-button) {
+            background-color: #2e7a60;
+        }
+        /* New styling for the 'Dashboard' button (making it primary) */
+        .primary-dashboard {
+            background-color: #7a3a99;
+        }
+        .primary-dashboard:hover {
+            background-color: #602d7a;
+        }
+        
+    </style>
+    {% endblock %}
+    
+    <script>
+        // Global variable to track user choice.
+        let useTTSVoice = false;
+        // Global variable for screen reader mode (set by Jinja from Flask session)
+        // Ensure this Jinja variable is correctly scoped in your Flask app context
+        let screenReaderModeEnabled = {{ 'true' if session.get('screen_reader_mode') else 'false' }};
+
+        // Function to read text content (Web Speech API)
+        function readPageContent() {
+            if (!useTTSVoice || !('speechSynthesis' in window)) {
+                console.log("TTS not enabled or supported or preference is off.");
+                return;
+            }
+            // Stop any current reading before starting a new one
+            if (window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+            }
+
+            const mainElement = document.getElementById('main');
+            if (mainElement) {
+                // Read the document title followed by the main content
+                const pageTitle = document.title;
+                // Use a more targeted selector for main readable content, e.g., only H1, P, and LI elements
+                const textElements = mainElement.querySelectorAll('h1, h2, h3, h4, p, li, blockquote');
+                let textToRead = pageTitle + ". ";
+                textElements.forEach(el => {
+                    textToRead += (el.textContent || el.innerText) + ". ";
+                });
+                
+                const utterance = new SpeechSynthesisUtterance(textToRead);
+                utterance.rate = 1.0; 
+                utterance.volume = 1.0; 
+                
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+        
+        // Function to toggle the server-side accessibility mode and update UI
+        async function toggleScreenReaderMode(checkbox) {
+            const isChecked = checkbox.checked;
+            
+            try {
+                // IMPORTANT: Ensure 'api_toggle_screen_reader_mode' is a valid route in your Flask app.py
+                const response = await fetch('{{ url_for("api_toggle_screen_reader_mode") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    screenReaderModeEnabled = data.mode_enabled;
+                    
+                    // Update body class instantly based on response
+                    const body = document.body;
+                    if (screenReaderModeEnabled) {
+                        body.classList.add('accessibility-mode');
+                        // Use the globally stored useTTSVoice preference (which is sticky via sessionStorage)
+                        if (useTTSVoice) { 
+                            readPageContent();
+                        }
+                    } else {
+                        body.classList.remove('accessibility-mode');
+                        // Stop reading immediately if mode is turned OFF
+                        if (window.speechSynthesis.speaking) {
+                            window.speechSynthesis.cancel();
+                        }
+                    }
+                } else {
+                    console.error("Failed to toggle mode:", data);
+                    // Revert checkbox state on failure
+                    checkbox.checked = !isChecked; 
+                }
+            } catch (error) {
+                console.error('Network error during mode toggle:', error);
+                // Revert checkbox state on failure
+                checkbox.checked = !isChecked; 
+            }
+        }
+
+
+        // --- Main DOM Ready Logic ---
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // 1. Check for TTS preference from previous sessions (if modal was seen)
+            if (sessionStorage.getItem('accessibility_choice_made') === 'true') {
+                const ttsPref = sessionStorage.getItem('use_tts_voice');
+                if (ttsPref === 'true') {
+                    useTTSVoice = true;
+                }
+            }
+
+            // 2. Apply Accessibility Mode Class on load if session is set (CSS handles this, but JS must sync screenReaderModeEnabled)
+            if (screenReaderModeEnabled) {
+                // Ensure the global flag is true if Flask set the class
+                document.body.classList.add('accessibility-mode');
+                
+                // If the user's *local* preference is TTS and SR Mode is active on the server:
+                if (useTTSVoice) {
+                    // Only start reading if the current page is the landing page and the modal has already been cleared.
+                    // To prevent reading on every page refresh, we only read if it's the first load OR after toggle.
+                    // This logic assumes index.html is the only place with the modal.
+                    if (window.location.pathname === '/' || window.location.pathname === '{{ url_for("index") }}') {
+                        // We intentionally avoid calling readPageContent() here to prevent reading on every page load.
+                        // The reading should only happen on the first load after the MODAL, or after a manual TOGGLE.
+                        // We rely on the toggleScreenReaderMode function to start reading after a toggle event.
+                    }
+                }
+            }
+
+            // 3. TTS Toggle / Modal Logic
+            const preloader = document.getElementById('preloader');
+            const choiceModalBackdrop = document.getElementById('choice-modal-backdrop');
+            
+            // Function to handle the initial choice and hide modal
+            const handleChoice = (isTTS, isSRMode) => {
+                useTTSVoice = isTTS;
+                // Store the TTS preference for next time
+                sessionStorage.setItem('use_tts_voice', isTTS ? 'true' : 'false'); 
+                
+                if (choiceModalBackdrop) {
+                    choiceModalBackdrop.style.display = 'none';
+                }
+                
+                // If the user selected an accessibility option, automatically enable the server-side accessibility mode
+                if (isSRMode) {
+                    const srCheckbox = document.getElementById('screen-reader-toggle');
+                    if (srCheckbox && !screenReaderModeEnabled) {
+                         // Force a click on the checkbox to enable the mode via the Flask route and trigger reading
+                        srCheckbox.click(); 
+                    } else if (useTTSVoice && screenReaderModeEnabled) {
+                        // If mode was already on (due to server session) and user chose TTS, start reading now
+                        readPageContent();
+                    }
+                }
+            };
+            
+            const ttsButton = document.getElementById('tts-button');
+            const defaultSrButton = document.getElementById('default-sr-button');
+            const noVoiceButton = document.getElementById('no-voice-button');
+            
+            if (preloader) {
+                setTimeout(() => {
+                    preloader.classList.add('hidden');
+                    
+                    // Only show modal if user hasn't made a choice AND the modal element exists
+                    if (choiceModalBackdrop && !sessionStorage.getItem('accessibility_choice_made')) {
+                        choiceModalBackdrop.style.display = 'flex'; 
+
+                        if (ttsButton) ttsButton.addEventListener('click', () => { 
+                            handleChoice(true, true); 
+                            sessionStorage.setItem('accessibility_choice_made', 'true');
+                        });
+
+                        if (defaultSrButton) defaultSrButton.addEventListener('click', () => { 
+                            handleChoice(false, true); 
+                            sessionStorage.setItem('accessibility_choice_made', 'true');
+                        });
+
+                        if (noVoiceButton) noVoiceButton.addEventListener('click', () => { 
+                            handleChoice(false, false); 
+                            sessionStorage.setItem('accessibility_choice_made', 'true');
+                        });
+                    }
+                }, 500); 
+            }
+
+            // 4. Screen Reader Mode Toggle Event Listener (NEW)
+            const srToggleCheckbox = document.getElementById('screen-reader-toggle');
+            if (srToggleCheckbox) {
+                srToggleCheckbox.addEventListener('change', () => {
+                    toggleScreenReaderMode(srToggleCheckbox);
+                });
+            }
+
+            // 5. Menu toggle logic (retained)
+            const toggleButton = document.querySelector('.menu-toggle');
+            const nav = document.getElementById('main-nav');
+            
+            if (toggleButton && nav) {
+                toggleButton.addEventListener('click', () => {
+                    const expanded = toggleButton.getAttribute('aria-expanded') === 'true';
+                    toggleButton.setAttribute('aria-expanded', !expanded);
+                });
+            }
+            
+            // 6. Cleanup: Stop TTS if the user navigates away or closes the tab
+            window.addEventListener('beforeunload', () => {
+                if (window.speechSynthesis.speaking) {
+                    window.speechSynthesis.cancel();
+                }
+            });
+        });
+    </script>
+    
+    {% block extra_scripts %}{% endblock %}
+</head>
+<body class="{% if session.get('screen_reader_mode') %}accessibility-mode{% endif %}">
+    
+    <div id="preloader">
+        <img id="preloader-logo" src="{{ url_for('static', filename='logo.png') }}" alt="Aura Skills Logo - Loading" />
+    </div>
+    
+    <div id="choice-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="choice-heading">
+        <div class="modal-content">
+            <h2 id="choice-heading">Accessibility Option</h2>
+            <p>Welcome! Aura Skills is designed for accessibility. How would you like to access this page?</p> 
+            <div class="modal-btn-group">
+                <button id="tts-button" class="choice-btn">Use Built-in Voice Reader (TTS)</button>
+                <button id="default-sr-button" class="choice-btn">Use My Device's Screen Reader</button>
+                <button id="no-voice-button" class="choice-btn">No Auditory Assistance</button> 
+            </div>
+            <p style="font-size: 0.9em; margin-top: 15px; color: #666;">
+                **Built-in Voice Reader** automatically reads the main content aloud. **My Device's Screen Reader** relies on your OS accessibility settings. **No Auditory Assistance** closes the modal, and no voice features will activate automatically.
+            </p>
+        </div>
+    </div>
+    <a href="#main" class="skip-link">Skip to main content</a>
+    <div class="container" role="application" aria-label="Aura Skills application">
+        
+        <header>
+            <div class="brand">
+                <div class="logo" aria-hidden="true">AS</div>
+                <div>
+                    <div style="font-weight:700">Aura Skills</div> 
+                    <div style="font-size:13px;color:var(--text-muted)">Accessible learning for the visually impaired</div>
+                </div>
+            </div>
+            
+            <nav id="main-nav" aria-label="Main navigation">
+                <div class="sr-toggle-container">
+                    <label for="screen-reader-toggle" class="sr-toggle-label">
+                        Accessibility Mode
+                    </label>
+                    <label class="switch">
+                        <input type="checkbox" id="screen-reader-toggle" 
+                               {% if session.get('screen_reader_mode') %}checked{% endif %}
+                               aria-checked="{{ 'true' if session.get('screen_reader_mode') else 'false' }}"
+                               aria-label="Toggle application-wide accessibility mode (high contrast and font size)">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <a href="{{ url_for('index') }}" style="font-weight:700">Home</a>
+                <a href="{{ url_for('courses') }}">Courses</a>
+                <a href="{{ url_for('pricing') }}">Pricing</a>
+                <a href="{{ url_for('about') }}">About</a>
+                <a href="{{ url_for('blog_home') }}">Blog</a>
+
+                {% if is_logged_in %}
+                <a href="{{ url_for('logout') }}">Logout</a>
+                <a class="primary primary-dashboard button" href="{{ url_for('dashboard') }}">Dashboard</a>
+                {% else %}
+                <a href="{{ url_for('login') }}">Login</a>
+                <a class="primary button" href="{{ url_for('signup') }}">Sign up</a>
+                {% endif %}
+                </nav>
+
+            <button class="menu-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Toggle navigation menu">
+                <span class="bar"></span>
+                <span class="bar"></span>
+                <span class="bar"></span>
+            </button>
+        </header>
+        
+        <main id="main">
+        {% block content %}
+            <section class="hero" aria-labelledby="hero-heading">
+                <h1 id="hero-heading">Learn 20+ digital skills — built for screen readers, keyboard and audio-first learners 🎧</h1>
+                <p class="lead">Start from Beginner, progress to Intermediate and become Professional. Each 6-month guided course includes embedded tool workspaces, video instructions and an AI performance rater.</p>
+                <div style="display:flex;gap:16px;margin-top:20px">
+                    <a class="primary button" href="{{ url_for('courses') }}" role="button">Browse courses →</a>
+                    <a class="button" href="{{ url_for('pricing') }}">View pricing</a>
+                </div>
+            </section>
+            <div class="grid home-grid"> 
+                <div>
+                    <div class="card" aria-labelledby="popular-heading">
+                        <h2 id="popular-heading">Popular skills</h2>
+                        <div class="skill-list" role="list">
+                            <div class="skill" role="listitem"><span>💻 Web Development</span><a href="{{ url_for('coursesdetails') }}?skill=webdev" aria-label="Open Web Development course details">Open</a></div>
+                            <div class="skill" role="listitem"><span>🎨 Graphic Design</span><a href="{{ url_for('coursesdetails') }}?skill=graphic" aria-label="Open Graphic Design course details">Open</a></div>
+                            <div class="skill" role="listitem"><span>📊 Data Science</span><a href="{{ url_for('coursesdetails') }}?skill=data" aria-label="Open Data Science course details">Open</a></div>
+                            <div class="skill" role="listitem"><span>📢 Digital Marketing</span><a href="{{ url_for('coursesdetails') }}?skill=marketing" aria-label="Open Digital Marketing course details">Open</a></div>
+                            <div class="skill" role="listitem"><span>✨ UI/UX</span><a href="{{ url_for('coursesdetails') }}?skill=uiux" aria-label="Open UI/UX course details">Open</a></div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-top:var(--space-md)">
+                        <h3>How Aura works</h3>
+                        <ol>
+                            <li>Choose a **skill** (20+ available).</li>
+                            <li>Pick **Beginner**, Intermediate or Professional track.</li>
+                            <li>Use embedded **tool workspaces** (VS Code, Canva, etc.).</li>
+                            <li>Follow **audio-guided** lessons and embedded videos.</li>
+                            <li>Get evaluated by the **AI performance rater**.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <aside>
+                   <div class="testimonial-section">
+                        <h4>Student spotlight 🌟</h4>
+                        
+                        {% if testimonials %}
+                            {% for t in testimonials %}
+                                <div class="card mb-3 p-3">
+                                    <blockquote style="border-left:3px solid var(--accent);padding-left:15px;margin:10px 0;color:var(--text-muted);font-style:italic">
+                                        "{{ t.content }}"
+                                    </blockquote>
+                                    <p style="font-size:14px;color:var(--secondary);font-weight:600;">
+                                        — {{ t.name }}{% if t.rating %} (Rated: {{ t.rating }}/5) {% endif %}, 
+                                        a successful Aura Skills learner
+                                    </p>
+                                    {% if t.rating %}
+                                        <div class="star-rating">
+                                            {% for i in range(t.rating) %}★{% endfor %}
+                                            {% for i in range(5 - t.rating) %}☆{% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endfor %}
+                        {% else %}
+                            <div class="card">
+                                <blockquote style="border-left:3px solid #ccc;padding-left:15px;margin:10px 0;color:#666;font-style:italic">
+                                    "We are the future! Be the first to leave a testimonial."
+                                </blockquote>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="card" style="margin-top:var(--space-md)">
+                        <h4>Course duration 📅</h4>
+                        <p>All courses: **6 months** (per skill, per track).</p>
+                        <p style="font-size:14px;margin-top:8px;color:var(--text-muted)">Learners can enroll in multiple courses, but each additional course is billed as a new, separate 6-month commitment.</p>
+                    </div>
+                </aside>
+            </div>
+            <div class="card" style="margin-top:var(--space-lg)">
+                <h2>📝 Latest Blog Posts</h2>
+
+                {% if latest_posts %}
+                    <ul style="list-style:none;padding:0;margin:0">
+                        {% for post in latest_posts %}
+                            <li style="margin-bottom:15px;padding-bottom:10px;border-bottom:1px solid #ddd;">
+                                <a href="{{ url_for('blog_post', slug=post.slug) }}" 
+                                   style="font-size:18px;font-weight:700;color:#7a3a99;text-decoration:none;">
+                                    {{ post.title }}
+                                </a>
+                                <div style="font-size:14px;color:gray;margin-top:4px;">
+                                    {{ post.created_at.strftime('%B %d, %Y') }}
+                                </div>
+                                <p style="font-size:15px;margin-top:6px;color:#333;">
+                                    {{ post.content[:120] }}...
+                                </p>
+                            </li>
+                        {% endfor %}
+                    </ul>
+
+                    <a href="{{ url_for('blog_home') }}" class="button primary" 
+                       style="margin-top:10px;display:inline-block;">View all posts →</a>
+
+                {% else %}
+                    <p>No blog posts yet.</p>
+                {% endif %}
+            </div>
+        {% endblock %}
+        </main>
+        <footer>
+            <div>© Aura Skills — inclusive learning • <a href="{{ url_for('contact') }}">Contact & Support</a> • <a href="{{ url_for('about') }}">About</a></div>
+        </footer>
+    </div>
+</body>
+</html>

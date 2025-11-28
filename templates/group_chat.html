@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}{{ group.name }} Group Chat{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <style>
+        /* Basic chat styling for message boxes */
+        .chat-container {
+            max-height: 70vh; /* Limit height for scrolling */
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column-reverse; /* Start from the bottom */
+        }
+        .message-box {
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            max-width: 80%;
+            word-wrap: break-word;
+            position: relative;
+        }
+        .message-other {
+            background-color: #ffffff; /* White background for others */
+            align-self: flex-start;
+            border: 1px solid #dee2e6;
+        }
+        .message-self {
+            background-color: #dcf8c6; /* Light green/success background for self */
+            align-self: flex-end;
+            margin-left: auto; /* Push to the right */
+        }
+        .message-box strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+        .message-box .float-end {
+            position: absolute;
+            top: 5px;
+            right: 10px;
+        }
+        .reply-box {
+            border-left: 3px solid #0d6efd;
+            padding-left: 8px;
+            margin-top: 5px;
+        }
+        /* Style for embedded files */
+        .file-preview {
+            margin-top: 10px;
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+        .file-preview img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 5px;
+        }
+        .file-preview audio, .file-preview video {
+            width: 100%;
+        }
+        .file-preview iframe {
+            width: 100%;
+            height: 400px; /* A fixed height for embedded PDFs */
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="mt-4">
+    <div class="d-flex justify-content-between align-items-center">
+        <h1>{{ group.name }} Chat 
+            {% if group.is_locked %}<span class="badge bg-secondary">🔒 Locked</span>{% endif %}
+        </h1>
+        <div>
+            {% if is_admin %}
+                <a href="{{ url_for('group_settings', group_id=group.id) }}" class="btn btn-warning btn-sm me-2">⚙️ Group Settings</a>
+            {% endif %}
+            <form action="{{ url_for('group_leave', group_id=group.id) }}" method="POST" class="d-inline">
+                <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Are you sure you want to leave this group?')">
+                    {% if group.owner_id == user.id %}Owner: Cannot Leave{% else %}🚪 Leave Group{% endif %}
+                </button>
+            </form>
+            <a href="{{ url_for('community_view', community_id=group.community_id) }}" class="btn btn-secondary btn-sm ms-2">← Back to Community</a>
+        </div>
+    </div>
+    <p class="lead">{{ group.description or 'No description.' }}</p>
+</div>
+<hr>
+
+<div class="row">
+    <div class="col-md-9">
+        <div class="chat-container mb-3 p-3">
+            {% for message in messages|reverse %} 
+                {% if not message.deleted_for_all and message.deleted_for_user_id != user.id %}
+                    <div class="message-box {% if message.user_id == user.id %}message-self{% else %}message-other{% endif %}" id="message-{{ message.id }}">
+                        
+                        <strong>{{ message.user.name }}</strong> 
+                        <small class="text-muted float-end">{{ message.timestamp.strftime('%H:%M') }}</small>
+                        
+                        {% if message.reply_to %}
+                            <blockquote class="blockquote small border-start border-3 ps-2 bg-light p-1 rounded reply-box">
+                                *Replying to {{ message.reply_to.user.name }}:* {{ message.reply_to.content | truncate(50) }}
+                            </blockquote>
+                        {% endif %}
+
+                        <p class="mb-1 mt-2">{{ message.content }}</p>
+                        
+                        {% if message.file_path %}
+                            {% set file_url = url_for('download_file', message_id=message.id, view=True) %}
+                            
+                            <div class="file-preview">
+                                {% if message.file_path.lower().endswith(('.png', '.jpg', '.jpeg', '.gif', '.webp')) %}
+                                    <img src="{{ file_url }}" alt="Uploaded Image" loading="lazy">
+                                {% elif message.file_path.lower().endswith(('.mp4', '.webm', '.ogg')) %}
+                                    <video controls>
+                                        <source src="{{ file_url }}">
+                                        Your browser does not support the video tag.
+                                    </video>
+                                {% elif message.file_path.lower().endswith(('.mp3', '.wav', '.ogg')) %}
+                                    <audio controls>
+                                        <source src="{{ file_url }}">
+                                        Your browser does not support the audio element.
+                                    </audio>
+                                {% elif message.file_path.lower().endswith('.pdf') %}
+                                    <iframe src="{{ file_url }}">
+                                        This browser does not support PDFs.
+                                    </iframe>
+                                {% else %}
+                                    <p class="small mb-0">📄 Attached File: **{{ message.file_path.split('/')[-1] }}**</p>
+                                {% endif %}
+                            </div>
+                            
+                            <p class="small mt-1 mb-0">📁 <a href="{{ url_for('download_file', message_id=message.id) }}" target="_blank">Download File</a></p>
+                        {% endif %}
+                        <div class="btn-group btn-group-sm mt-1">
+                            <button type="button" class="btn btn-outline-info btn-sm me-1 reply-btn" data-message-id="{{ message.id }}" data-username="{{ message.user.name }}" data-content="{{ message.content | truncate(50) }}">Reply</button>
+                            
+                            {% if message.user_id == user.id and (NOW - message.timestamp).total_seconds() < 600 %}
+                                <button type="button" class="btn btn-outline-secondary btn-sm me-1" onclick="alert('TODO: Implement AJAX/Modal Edit for message {{ message.id }}')">Edit</button>
+                                
+                                <form action="{{ url_for('delete_message', group_id=group.id, message_id=message.id, delete_type='for_all') }}" method="POST" class="d-inline me-1">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Delete message for everyone?')">Delete</button>
+                                </form>
+                                
+                                <form action="{{ url_for('delete_message', group_id=group.id, message_id=message.id, delete_type='for_user') }}" method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Delete message just for you?')">Delete for Me</button>
+                                </form>
+
+                            {% elif is_admin %}
+                                <form action="{{ url_for('delete_message', group_id=group.id, message_id=message.id, delete_type='for_all') }}" method="POST" class="d-inline">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Admin Delete for EVERYONE?')">Admin Delete</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+        
+        {% if not group.is_locked or is_admin %}
+            <form id="message-form" method="POST" action="{{ url_for('send_message', group_id=group.id) }}" enctype="multipart/form-data">
+                <div id="reply-to-display" class="alert alert-info py-1 d-none">
+                    Replying to: <strong></strong> (<a href="#" id="cancel-reply">Cancel</a>)
+                </div>
+                <input type="hidden" name="reply_to_id" id="reply-to-id">
+
+                <div class="input-group mb-3">
+                    <input type="text" class="form-control" name="content" id="message-content-input" placeholder="Type your message..." 
+                            {% if group.is_locked and not is_admin %}disabled{% endif %} required>
+                    <input type="file" class="form-control" name="file">
+                    <button class="btn btn-primary" type="submit" {% if group.is_locked and not is_admin %}disabled{% endif %}>Send</button>
+                </div>
+                {% if group.is_locked and not is_admin %}
+                    <p class="text-danger">This group is locked. Only admins can post.</p>
+                {% endif %}
+            </form>
+        {% else %}
+            <div class="alert alert-warning">This group is locked, and only admins can post messages.</div>
+        {% endif %}
+    </div>
+
+    <div class="col-md-3">
+        <h2>Members</h2>
+        <ul class="list-group member-list">
+            {% for member in members %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    {{ member.name }}
+                    <span class="badge {% if member.is_admin %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                        {% if member.is_admin %}Admin{% else %}Member{% endif %}
+                    </span>
+
+                    {% if is_admin and member.id != user.id %}
+                        <form action="{{ url_for('group_remove_member', group_id=group.id, member_id=member.id) }}" method="POST" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-danger" title="Remove Member">Remove</button>
+                        </form>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const chatContainer = document.querySelector('.chat-container');
+        // Scroll to the bottom on load (since we use flex-direction: column-reverse, this is the top of the container)
+        chatContainer.scrollTop = chatContainer.scrollHeight; 
+
+        const replyButtons = document.querySelectorAll('.reply-btn');
+        const replyToIdInput = document.getElementById('reply-to-id');
+        const replyToDisplay = document.getElementById('reply-to-display');
+        const replyToUsername = replyToDisplay.querySelector('strong');
+        const cancelReply = document.getElementById('cancel-reply');
+        const messageInput = document.getElementById('message-content-input');
+
+        replyButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                const messageId = this.getAttribute('data-message-id');
+                const username = this.getAttribute('data-username');
+                const content = this.getAttribute('data-content');
+                
+                // Set the hidden input value
+                replyToIdInput.value = messageId;
+                
+                // Update the display banner
+                replyToUsername.textContent = `${username}: "${content}"`;
+                replyToDisplay.classList.remove('d-none');
+                
+                // Focus on the message input
+                messageInput.focus();
+            });
+        });
+
+        cancelReply.addEventListener('click', function(e) {
+            e.preventDefault();
+            // Clear the reply state
+            replyToIdInput.value = '';
+            replyToUsername.textContent = '';
+            replyToDisplay.classList.add('d-none');
+        });
+    });
+</script>
+{% endblock %}

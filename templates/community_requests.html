@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Pending Requests: {{ community.name }}{% endblock %}
+
+{% block content %}
+<h1 class="mt-4">Membership Requests for {{ community.name }}</h1>
+<hr>
+
+<div class="mb-4">
+    <a href="{{ url_for('community_settings', community_id=community.id) }}" class="btn btn-secondary">← Back to Settings</a>
+</div>
+
+{% if pending_requests %}
+    <ul class="list-group">
+        {% for request in pending_requests %}
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+                <div>
+                    <strong class="me-3">User: {{ request.user.name }}</strong> 
+                    <span class="text-muted small">(ID: {{ request.user_id }})</span>
+                </div>
+                <div class="btn-group">
+                    <form action="{{ url_for('community_approve_request', community_id=community.id, user_id=request.user_id) }}" method="POST" class="d-inline me-2">
+                        <button type="submit" class="btn btn-sm btn-success">✅ Approve</button>
+                    </form>
+                    
+                    <form action="{{ url_for('community_reject_request', community_id=community.id, user_id=request.user_id) }}" method="POST" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to reject this request?')">❌ Reject</button>
+                    </form>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <div class="alert alert-info">No pending membership requests at this time.</div>
+{% endif %}
+
+{% endblock %}

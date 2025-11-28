@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title id="page-title">Course Details — Aura Skills</title>
+    <link rel="stylesheet" href="../static/styles.css">
+    
+    <style>
+        /* Specific CSS for Course Detail Layout */
+        .header-detail {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-xl);
+            padding-bottom: var(--space-md);
+            border-bottom: 1px solid var(--border);
+        }
+        .header-detail h1 {
+            margin: 0;
+            font-size: 2.5rem;
+        }
+        .course-meta {
+            margin-top: var(--space-sm);
+            color: var(--text-muted);
+            font-size: 1.1em;
+        }
+        .course-meta span {
+            font-weight: 600;
+            color: var(--accent);
+        }
+        .course-sections {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: var(--space-lg);
+        }
+        .section-card {
+            padding: var(--space-lg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--space-lg);
+        }
+        .tool-list {
+            margin-top: var(--space-md);
+            list-style: none;
+            padding: 0;
+        }
+        .tool-list li {
+            padding: 8px 0;
+            border-bottom: 1px dashed var(--border);
+            display: flex;
+            justify-content: space-between;
+            font-weight: 500;
+        }
+        .tool-list li:last-child {
+            border-bottom: none;
+        }
+        .module-list {
+            list-style: none;
+            padding: 0;
+        }
+        .module-list li {
+            padding: var(--space-sm) 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .module-list li:last-child {
+            border-bottom: none;
+        }
+        @media (max-width: 900px) {
+            .course-sections {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+
+    <script>
+        /**
+         * Course Data Map: Contains details for all courses.
+         * The module titles are generic to allow reuse across levels, with specific
+         * content dynamically added.
+         */
+        const courseData = {
+            'webdev': {
+                name: "Web Development",
+                icon: "💻",
+                description: "Master the full web development stack using screen-reader and keyboard-friendly coding environments.",
+                tools: ["VS Code (Monaco Editor)", "Accessible Terminal", "Git GUI (Keyboard Only)", "Browser Dev Tools (Focus Mode)"],
+                modules: {
+                    'beginner': [
+                        "Module 1: HTML Structure and Semantics",
+                        "Module 2: Basic CSS Styling and Layouts",
+                        "Module 3: Introduction to JavaScript (Variables, Loops, Functions)",
+                        "Module 4: Accessible Forms and Input Handling",
+                        "Module 5: Final Project: A Simple Portfolio Site (WCAG Compliant)"
+                    ],
+                    'intermediate': [
+                        "Module 1: Advanced CSS (Flexbox, Grid, Responsive Design)",
+                        "Module 2: ES6+ Features and Asynchronous JS",
+                        "Module 3: Introduction to Node.js and Backend Concepts",
+                        "Module 4: Frontend Framework Basics (e.g., React or Vue principles)",
+                        "Module 5: Final Project: Interactive To-Do Application"
+                    ],
+                    'professional': [
+                        "Module 1: Deep Dive into a Modern Framework (React/Next.js)",
+                        "Module 2: API Development and Database Integration (SQL/NoSQL)",
+                        "Module 3: Cloud Deployment and DevOps Basics",
+                        "Module 4: Advanced Accessibility Auditing & Performance Optimization",
+                        "Module 5: Final Project: Full-Stack E-commerce Clone with Authentication"
+                    ]
+                }
+            },
+            'graphic': {
+                name: "Graphic Design",
+                icon: "🎨",
+                description: "Learn visual communication, branding, and design principles using keyboard-optimized digital design tools.",
+                tools: ["Accessible Canva-like Editor", "Image Editor (Keyboard Focus)", "Color Contrast Analyzer", "Vector Graphics Tool"],
+                modules: {
+                    'beginner': [
+                        "Module 1: Design Principles (Color, Contrast, Hierarchy)",
+                        "Module 2: Working with Accessible Typography",
+                        "Module 3: Basic Image Manipulation and Alt Text Strategy",
+                        "Module 4: Creating Social Media Graphics",
+                        "Module 5: Final Project: Personal Brand Identity"
+                    ],
+                    // Assuming graphic design is often beginner/intermediate focused, but keeping structure for future expansion
+                    'intermediate': [
+                        "Module 1: Branding and Logo Design",
+                        "Module 2: Advanced Layout Techniques and Grid Systems",
+                        "Module 3: Preparing Print-Ready and Accessible Digital Assets",
+                        "Module 4: Introduction to Motion Graphics (Audio-focused)",
+                        "Module 5: Final Project: Comprehensive Style Guide"
+                    ],
+                    'professional': [
+                        "Module 1: Design System Development and Maintenance",
+                        "Module 2: Advanced User Research and Persona Creation",
+                        "Module 3: Designing for Complex Data Visualizations (Accessible Charts)",
+                        "Module 4: Client Management and Pitching Accessible Designs",
+                        "Module 5: Final Project: Complete Design System for a Mock App"
+                    ]
+                }
+            },
+            // Add other courses here for full detail pages. For brevity, they will link to the generic detail page.
+            'data': { name: "Data Science", icon: "📊", description: "Master data analysis, Python/R programming, and machine learning using interactive, accessible notebooks.", tools: ["Interactive Python Notebooks", "Terminal CLI", "Accessible Data Visualization Library"] },
+            'marketing': { name: "Digital Marketing", icon: "📢", description: "Develop and execute digital marketing campaigns focusing on SEO, content, and analytics via keyboard-optimized tools.", tools: ["SEO Keyword Research Tool", "Analytics Sandbox", "Campaign Simulator"] },
+            'uiux': { name: "UI/UX Design", icon: "✨", description: "Design inclusive digital products by mastering user flows, wireframing, and accessibility audits.", tools: ["Accessible Figma/Wireframing Tool", "User Flow Mapper", "WCAG Audit Checklist Tool"] },
+            'aiml': { name: "AI/ML Engineering", icon: "🤖", description: "Advanced deep learning and model deployment, using Python notebooks and accessible data structures.", tools: ["Python ML Libraries", "Accessible Jupyter Notebooks", "Cloud Deployment Tools"] },
+            'cloud': { name: "Cloud Computing", icon: "☁️", description: "Accessible CLI and cloud environment management training. Focus on infrastructure and scalable services.", tools: ["Accessible CLI (AWS/Azure)", "Infrastructure-as-Code (Terraform)", "Network Config Simulator"] },
+            'cybersec': { name: "Cybersecurity Fundamentals", icon: "🛡️", description: "Learn network security, ethical hacking basics, and threat analysis using screen-reader friendly terminal tools.", tools: ["Accessible Terminal Tools (Kali)", "Network Traffic Analyzer", "Bug Bounty Platform Sandbox"] },
+            'qa': { name: "Software Quality Assurance (QA)", icon: "🐞", description: "Master automated testing, bug reporting, and accessibility testing (WCAG) via keyboard and screen reader simulation.", tools: ["Automated Testing Frameworks", "Bug Tracking System", "Screen Reader Simulators"] },
+            'techwrite': { name: "Technical Writing", icon: "📝", description: "Create clear documentation, user manuals, and API guides. Focus on Markdown and accessible document formats.", tools: ["Markdown Editor", "Document Management System", "API Documentation Generator"] },
+            'socialmedia': { name: "Social Media Management", icon: "📱", description: "Use scheduling and analytics tools to manage campaigns. Emphasize creating accessible content (alt text, captions).", tools: ["Social Media Scheduler", "Analytics Dashboard", "Alt Text Generator Tool"] },
+            'blockchain': { name: "Blockchain Development", icon: "🔗", description: "Introduction to Solidity and smart contract development using terminal-based IDEs and command-line tools.", tools: ["Solidity Compiler", "Terminal IDE", "Blockchain Simulator"] },
+            'ecommerce': { name: "E-commerce Management", icon: "🛒", description: "Manage online stores focusing on inventory, product descriptions, and accessible customer service.", tools: ["Shopify Admin Simulator", "Inventory Management Tool", "SEO Tool"] },
+            'pm': { name: "Project Management (Scrum/Agile)", icon: "📅", description: "Use accessible platforms like Trello or Jira via keyboard to plan, execute, and monitor digital projects.", tools: ["Accessible Trello/Jira", "Gantt Chart Tool", "Communication Platform (Slack/Teams)"] },
+            'sql': { name: "SQL & Database Management", icon: "🗄️", description: "Learn SQL queries, relational database design, and database administration using terminal interfaces.", tools: ["Accessible SQL Client", "Database Designer Tool", "Terminal Shell"] },
+            'python': { name: "Python Programming", icon: "🐍", description: "Foundation in Python for scripting, automation, and core programming concepts using accessible code editors.", tools: ["Accessible VS Code Editor", "Python Interpreter", "Debugging Tools"] },
+            'copywrite': { name: "SEO & Web Copywriting", icon: "✍️", description: "Write compelling, search-engine-optimized content. Focus on structure and voice for screen readers and search engines.", tools: ["SEO Analyzer", "Readability Checker", "Content Planner"] },
+            'videoedit': { name: "Accessible Video & Audio Editing", icon: "🎬", description: "Master basic video/audio editing using keyboard shortcuts. Focus on creating high-quality, captioned, and described media.", tools: ["Accessible Video Editor", "Audio Mixer", "Captioning/Transcription Tool"] },
+            'mobiledev': { name: "Mobile App Development", icon: "📱", description: "Build cross-platform mobile apps with a focus on native accessibility features (TalkBack, VoiceOver).", tools: ["React Native IDE", "Mobile Emulators (Accessible)", "Accessibility Testing Tools"] },
+            'linux': { name: "Linux Administration", icon: "🐧", description: "Learn command line interface (CLI) system management, scripting, and server maintenance.", tools: ["Accessible Linux Terminal", "Shell Scripting Environment", "Networking Tools"] },
+            'businessanalysis': { name: "Business Analysis", icon: "📈", description: "Requirements gathering, process mapping, and stakeholder communication using accessible documentation tools.", tools: ["Process Mapping Tool", "Requirements Management Software", "Accessible Documentation Suite"] },
+            'm365': { name: "Productivity Suite Mastery", icon: "📧", description: "Advanced keyboard navigation and screen reader use in Google Workspace and Microsoft 365 applications.", tools: ["MS Office Suite (Accessible)", "Google Workspace (Accessible)", "Task Management Tools"] },
+            'gamedev': { name: "Accessible Game Design (Unity)", icon: "🎮", description: "Introduction to Unity engine for designing games that include audio and tactile feedback for all users.", tools: ["Accessible Unity Interface", "Audio Design Tools", "Haptic Feedback SDKs"] },
+            'devops': { name: "DevOps Fundamentals", icon: "⚙️", description: "Continuous integration/delivery (CI/CD) using Git and accessible automation scripting tools.", tools: ["Git and GitHub", "CI/CD Pipeline Simulator", "Containerization Tools (Docker)"] },
+            'a11yconsult': { name: "Digital Accessibility Consulting", icon: "♿", description: "Become an expert in WCAG standards, conducting audits, and advising businesses on inclusion best practices.", tools: ["WCAG Audit Tools", "Screen Reader Simulators", "Accessibility Reporting Software"] },
+            'dataviz': { name: "Data Visualization & Reporting", icon: "📈", description: "Create accessible reports and data dashboards using tools like Tableau/Power BI with focus on alternative text and keyboard interaction.", tools: ["Accessible Visualization Tools", "Report Generator", "Alternative Text Tools"] },
+            'remotework': { name: "Remote Work & Collaboration", icon: "🏠", description: "Master remote communication (Slack, Zoom) and file management with a focus on keyboard-only efficiency.", tools: ["Accessible Video Conferencing", "Accessible Chat Clients", "Cloud File Management"] },
+            'finance': { name: "Financial Modeling & Analysis", icon: "💰", description: "Build financial statements and valuation models using screen-reader friendly spreadsheet environments.", tools: ["Accessible Spreadsheet Software", "Financial Data API Sandbox", "Valuation Modeling Tools"] },
+            'cpp': { name: "C++ Programming", icon: "⚙️", description: "Fundamentals of low-level programming, memory management, and performance optimization for system software.", tools: ["Accessible VS Code Editor", "C++ Compiler/Debugger", "Memory Analysis Tools"] }
+        };
+
+        /**
+         * Generic Module List for courses that don't have explicit level data.
+         * Used as a fallback.
+         */
+        const genericModules = [
+            "Module 1: Introduction to the Skill & Core Concepts",
+            "Module 2: Setting up Your Accessible Workspace",
+            "Module 3: Foundational Techniques and Best Practices",
+            "Module 4: Intermediate Project Work and Problem Solving",
+            "Module 5: Advanced Topics, Specialization, and Final Project"
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const skillParam = params.get('skill');
+            const levelParam = params.get('level'); // Optional parameter
+
+            const course = courseData[skillParam];
+            
+            if (!course) {
+                // Handle course not found
+                document.getElementById('course-content').innerHTML = `
+                    <div class="card" style="text-align:center;">
+                        <h2>Course Not Found 😔</h2>
+                        <p>The course requested does not exist. Please check the course list.</p>
+                        <a href="courses.html" class="button primary" style="margin-top:var(--space-md);">← Back to Course List</a>
+                    </div>
+                `;
+                document.getElementById('page-title').textContent = "Error: Course Not Found";
+                return;
+            }
+
+            // --- Course Details Retrieval ---
+            const courseName = course.name;
+            const courseIcon = course.icon;
+            const courseDesc = course.description;
+            const courseTools = course.tools;
+            
+            // Determine the specific module list based on level, or use a generic list
+            let modules;
+            let levelLabel = 'Full Course'; // Default label
+            
+            if (course.modules && levelParam && course.modules[levelParam]) {
+                modules = course.modules[levelParam];
+                levelLabel = levelParam.charAt(0).toUpperCase() + levelParam.slice(1);
+            } else if (course.modules && course.modules.beginner) {
+                 // Fallback to beginner if levels are defined but the parameter is missing/wrong
+                modules = course.modules.beginner; 
+                levelLabel = 'Beginner Track'; 
+            } else {
+                // Generic fallback for courses without explicit level data
+                modules = genericModules;
+            }
+
+            // --- Render Content ---
+            document.getElementById('page-title').textContent = `${levelLabel} ${courseName} — Aura Skills`;
+            document.getElementById('course-title').innerHTML = `${courseIcon} ${courseName}`;
+            document.getElementById('course-subtitle').textContent = courseDesc;
+            document.getElementById('course-level').innerHTML = `**Track:** <span>${levelLabel}</span>`;
+            document.getElementById('course-duration').innerHTML = `**Duration:** <span>6 months</span>`;
+
+            // Render Tools List
+            const toolsListEl = document.getElementById('tools-list');
+            toolsListEl.innerHTML = courseTools.map(tool => 
+                `<li>${tool} <span style="font-size:0.8em; color:var(--text-muted);">(Included in Workspace)</span></li>`
+            ).join('');
+
+            // Render Modules List
+            const modulesListEl = document.getElementById('modules-list');
+            modulesListEl.innerHTML = modules.map((moduleTitle, index) => 
+                `<li>**Lesson ${index + 1}:** ${moduleTitle}</li>`
+            ).join('');
+
+            // Update Enrollment Button link (if level is defined)
+            const enrollButton = document.getElementById('enroll-button');
+            if (levelParam) {
+                enrollButton.href = `signup.html?enroll=${skillParam}&level=${levelParam}`;
+            } else {
+                 enrollButton.href = `signup.html?enroll=${skillParam}`;
+            }
+
+            // Render Level Selection (only if levels are explicitly defined in data)
+            const levelSelectionEl = document.getElementById('level-selection');
+            if (course.modules && Object.keys(course.modules).length > 1) {
+                levelSelectionEl.innerHTML = `
+                    <h3>Switch Track:</h3>
+                    <div style="display:flex; gap:10px;">
+                        ${Object.keys(course.modules).map(level => `
+                            <a href="course-detail.html?skill=${skillParam}&level=${level}" class="${level === levelParam ? 'button primary' : 'button secondary'}" aria-current="${level === levelParam ? 'page' : 'false'}">
+                                ${level.charAt(0).toUpperCase() + level.slice(1)}
+                            </a>
+                        `).join('')}
+                    </div>
+                `;
+            } else {
+                 levelSelectionEl.innerHTML = `<h3>Track:</h3> <p>This course is a single, comprehensive track.</p>`;
+            }
+        });
+    </script>
+</head>
+<body>
+    <a href="#main" class="skip-link">Skip to main content</a>
+    <div class="container wrap">
+        
+        <header>
+            <a href="courses.html" style="font-weight:600">← Back to Course List</a>
+        </header>
+        
+        <main id="main">
+            <div id="course-content">
+                <div class="header-detail">
+                    <div>
+                        <h1 id="course-title">Loading Course...</h1>
+                        <div class="course-meta">
+                            <span id="course-level"></span> | <span id="course-duration"></span>
+                        </div>
+                        <p id="course-subtitle" class="lead" style="color:var(--text-muted); margin-top:var(--space-md);"></p>
+                    </div>
+                    <a id="enroll-button" class="button primary" href="#" style="align-self: flex-start; min-width: 150px;">Enroll Now →</a>
+                </div>
+
+                <div class="course-sections">
+                    <section class="left-column">
+                        <h2>Curriculum Breakdown</h2>
+                        <div class="section-card">
+                            <h3 style="margin-top:0;">What You Will Learn</h3>
+                            <ul id="modules-list" class="module-list">
+                                <li>Loading modules...</li>
+                            </ul>
+                        </div>
+
+                        <div class="section-card" id="level-selection">
+                            </div>
+                    </section>
+
+                    <aside class="right-column">
+                        <div class="section-card" style="background:var(--card-secondary);">
+                            <h2>Tools & Workspace 🛠️</h2>
+                            <p style="color:var(--text-muted); font-size:0.9em;">All required tools are included and integrated into our accessible, keyboard-first learning workspace.</p>
+                            <ul id="tools-list" class="tool-list">
+                                <li>Loading tools...</li>
+                            </ul>
+                        </div>
+
+                        <div class="section-card">
+                            <h2>Pricing & Next Steps</h2>
+                            <p style="color:var(--text-muted);">This track lasts **6 months**. You get:</p>
+                            <ul>
+                                <li>Full access to the **audio-guided curriculum**.</li>
+                                <li>Unlimited use of the **accessible workspaces**.</li>
+                                <li>AI-powered **performance evaluation**.</li>
+                            </ul>
+                            <p>See our <a href="pricing.html">Pricing Page</a> for subscription options (Standard vs. Premium).</p>
+                            <a id="enroll-button-bottom" class="button primary" href="#" style="margin-top:var(--space-md);">Start Learning Now →</a>
+                            <script>
+                                // Sync the two enroll buttons
+                                document.getElementById('enroll-button-bottom').onclick = function() {
+                                    this.href = document.getElementById('enroll-button').href;
+                                };
+                            </script>
+                        </div>
+                    </aside>
+                </div>
+            </div>
+        </main>
+        
+        <footer>
+            <div>© Aura Skills — inclusive learning • <a href="contact.html">Contact & Support</a> • <a href="about.html">About</a></div>
+        </footer>
+    </div>
+</body>
+</html>

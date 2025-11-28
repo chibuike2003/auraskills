@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Mentor Application{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="card p-4 shadow">
+        <h2 class="card-title text-center text-primary">💼 Apply to be a Mentor</h2>
+        <hr>
+        
+        {% if profile and profile.is_active %}
+        <div class="alert alert-success">You are currently an active mentor! View your <a href="{{ url_for('mentor_dashboard') }}">Dashboard</a>.</div>
+        {% else %}
+        
+        <p class="lead text-center">Join our network! The subscription fee is **{{ price.display }}** monthly to maintain access to mentees and platform tools.</p>
+
+        <form method="POST" action="{{ url_for('mentor_application') }}">
+            <div class="mb-3">
+                <label for="track" class="form-label">Mentorship Track (e.g., Python, Data Science, Design)</label>
+                <input type="text" class="form-control" id="track" name="track" value="{{ profile.track if profile else '' }}" required>
+            </div>
+            <div class="mb-3">
+                <label for="bio" class="form-label">Professional Bio (Describe your experience and what you offer)</label>
+                <textarea class="form-control" id="bio" name="bio" rows="5" required>{{ profile.bio if profile else '' }}</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg w-100">Proceed to Payment ({{ price.display }})</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

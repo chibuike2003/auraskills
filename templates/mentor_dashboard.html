@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Mentor Dashboard{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <h2 class="text-primary">✨ Mentor Dashboard - {{ user.name }}</h2>
+    <hr>
+    
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card bg-light p-3 mb-4">
+                <h5>Status: <span class="badge bg-success">Active</span></h5>
+                {% if latest_payment %}
+                <p>Subscription Expires: **{{ latest_payment.expires_at.strftime('%Y-%m-%d') }}**</p>
+                {% else %}
+                <p class="text-danger">Payment record missing. Contact support.</p>
+                {% endif %}
+                <p>Track: **{{ mentor.track }}**</p>
+            </div>
+        </div>
+        <div class="col-md-8">
+            <h4 class="mb-3">Mentorship Requests & Active Tracks</h4>
+            {% for mentorship in mentorships %}
+            <div class="card mb-3 shadow-sm">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title">{{ mentorship.mentee.name }}</h5>
+                        <p class="card-text mb-1">Status: <span class="badge bg-secondary">{{ mentorship.status|replace('_', ' ')|title }}</span></p>
+                        {% if mentorship.quote_amount %}
+                            <p class="text-muted small">Quote: {{ mentorship.quote_currency }}{{ (mentorship.quote_amount / 100)|round(2) }}</p>
+                        {% endif %}
+                    </div>
+                    <div>
+                        {% if mentorship.status == 'pending_quote' %}
+                            <a href="{{ url_for('quote_mentorship', mentorship_id=mentorship.id) }}" class="btn btn-warning btn-sm">Quote Price</a>
+                        {% elif mentorship.status == 'active' %}
+                            <a href="{{ url_for('private_chat', other_user_id=mentorship.mentee.id) }}" class="btn btn-info btn-sm">Private Chat</a>
+                            {% if not mentorship.group_chat %}
+                                <a href="{{ url_for('create_mentor_group', mentorship_id=mentorship.id) }}" class="btn btn-success btn-sm ms-2">Create Group Chat</a>
+                            {% else %}
+                                <a href="{{ url_for('view_group', group_id=mentorship.group_chat.id) }}" class="btn btn-success btn-sm ms-2">View Group</a>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-info">No active or pending mentorships.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

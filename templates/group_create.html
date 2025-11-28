@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}Create Group in {{ community.name }}{% endblock %}
+
+{% block content %}
+<h1 class="mt-4">Create New Group in {{ community.name }}</h1>
+<hr>
+
+<form method="POST" action="{{ url_for('group_create', community_id=community.id) }}">
+    <div class="mb-3">
+        <label for="name" class="form-label">Group Name</label>
+        <input type="text" class="form-control" id="name" name="name" required>
+    </div>
+    <div class="mb-3">
+        <label for="description" class="form-label">Description</label>
+        <textarea class="form-control" id="description" name="description" rows="3"></textarea>
+    </div>
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" value="true" id="is_locked" name="is_locked">
+        <label class="form-check-label" for="is_locked">
+            Lock Group (Only admins can post messages)
+        </label>
+    </div>
+    <button type="submit" class="btn btn-success">Create Group</button>
+    <a href="{{ url_for('community_view', community_id=community.id) }}" class="btn btn-secondary">Cancel</a>
+</form>
+
+{% endblock %}

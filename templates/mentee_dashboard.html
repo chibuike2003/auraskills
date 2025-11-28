@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}Mentee Dashboard{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <h2 class="text-success">🎯 Mentee Dashboard</h2>
+    <hr>
+
+    <div class="card bg-warning-subtle text-dark p-3 mb-4 shadow-lg border-warning">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center">
+            <div class="mb-3 mb-md-0 text-center text-md-start">
+                <h4 class="mb-1">Ready to Share Your Expertise? 🚀</h4>
+                <p class="mb-0 text-muted">Join our community of verified mentors and start earning by guiding others.</p>
+            </div>
+            <a href="{{ url_for('mentor_application') }}" class="btn btn-warning btn-lg fw-bold w-100 w-md-auto">
+                Apply to Become a Mentor
+            </a>
+        </div>
+    </div>
+    <h4 class="mt-4">Your Active/Pending Mentorships</h4>
+    <div class="row">
+        {% for mentorship in mentorships %}
+        <div class="col-md-6 mb-3">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title text-primary">Mentor: {{ mentorship.mentor.user.name }}</h5>
+                    <p class="card-text">Track: **{{ mentorship.mentor.track }}**</p>
+                    <p class="card-text">Status: <span class="badge bg-{{ 'success' if mentorship.status == 'active' else 'warning' }}">{{ mentorship.status|replace('_', ' ')|title }}</span></p>
+                    
+                    {% if mentorship.status == 'quoted' and mentorship.quote_amount %}
+                        <div class="alert alert-warning p-2 mt-2">
+                            <p>Quote Received: **{{ mentorship.quote_currency }}{{ (mentorship.quote_amount / 100)|round(2) }}** for: {{ mentorship.quote_description }}</p>
+                            <a href="{{ url_for('mentee_accept_quote', mentorship_id=mentorship.id) }}" class="btn btn-success btn-sm w-100">Accept & Pay</a>
+                        </div>
+                    {% elif mentorship.status == 'active' %}
+                        <a href="{{ url_for('private_chat', other_user_id=mentorship.mentor.user.id) }}" class="btn btn-info btn-sm">Private Chat</a>
+                        {% if mentorship.group_chat %}
+                            <a href="{{ url_for('view_group', group_id=mentorship.group_chat.id) }}" class="btn btn-success btn-sm ms-2">Group Chat</a>
+                        {% endif %}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-info">You have no active or pending mentorships.</div>
+        {% endfor %}
+    </div>
+    
+    <h4 class="mt-5">Find a New Mentor</h4>
+    <div class="list-group">
+        {% for mentor_profile in active_mentors %}
+        {% set existing_mentorship = mentorships | selectattr('mentor_id', 'equalto', mentor_profile.id) | list | first %}
+        <div class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+            <div>
+                <h6 class="mb-1">{{ mentor_profile.user.name }}</h6>
+                <p class="mb-1 text-muted">{{ mentor_profile.track }}</p>
+            </div>
+            {% if existing_mentorship %}
+                <span class="badge bg-secondary">Status: {{ existing_mentorship.status|replace('_', ' ')|title }}</span>
+            {% else %}
+                <form method="POST" action="{{ url_for('request_mentorship', mentor_user_id=mentor_profile.user.id) }}">
+                    <button type="submit" class="btn btn-primary btn-sm">Request Mentorship</button>
+                </form>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

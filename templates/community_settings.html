@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Community Settings: {{ community.name }}{% endblock %}
+
+{% block content %}
+<h1 class="mt-4">Community Settings: {{ community.name }}</h1>
+<hr>
+
+<div class="mb-4">
+    <a href="{{ url_for('community_view', community_id=community.id) }}" class="btn btn-secondary">← Back to Community</a>
+</div>
+
+<h2>General Settings</h2>
+<p>Invite Code: <code>{{ community.invite_code }}</code></p>
+
+<form method="POST" action="{{ url_for('community_settings', community_id=community.id) }}">
+    <div class="mb-3">
+        <label for="name" class="form-label">Name</label>
+        <input type="text" class="form-control" id="name" name="name" value="{{ community.name }}" required>
+    </div>
+    <div class="mb-3">
+        <label for="description" class="form-label">Description</label>
+        <textarea class="form-control" id="description" name="description" rows="3">{{ community.description }}</textarea>
+    </div>
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="requires_approval" name="requires_approval" 
+               {% if community.requires_approval %}checked{% endif %}>
+        <label class="form-check-label" for="requires_approval">
+            Require Admin Approval to Join
+        </label>
+    </div>
+    <button type="submit" class="btn btn-primary">Save Settings</button>
+</form>
+
+<h2 class="mt-5">Membership Requests</h2>
+<a href="{{ url_for('community_manage_requests', community_id=community.id) }}" class="btn btn-info">
+    Manage Pending Requests 
+    {% if pending_requests|length > 0 %}
+        <span class="badge bg-danger">{{ pending_requests|length }}</span>
+    {% endif %}
+</a>
+
+{% if is_owner %}
+    <h2 class="mt-5 text-danger">Owner Actions</h2>
+    <p class="text-danger">Community owners can delete the community (requires separate route/logic) or manage other admins via the main dashboard.</p>
+{% endif %}
+
+{% endblock %}

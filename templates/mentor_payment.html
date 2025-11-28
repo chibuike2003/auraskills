@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Mentor Subscription Payment{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto py-12">
+  <div class="bg-white shadow rounded-lg p-8">
+    <h2 class="text-xl font-semibold">Complete Subscription Payment</h2>
+    <p class="text-sm text-gray-500 mt-1">Monthly platform fee is required to activate mentor tools.</p>
+
+    <div class="mt-6 grid grid-cols-2 gap-4">
+      <div>
+        <h3 class="text-sm text-gray-600">Detected location</h3>
+        <div class="mt-2 font-medium">{{ location_display }}</div>
+      </div>
+      <div>
+        <h3 class="text-sm text-gray-600">Amount</h3>
+        <div class="mt-2 font-semibold text-lg">{{ price_display }}</div>
+      </div>
+    </div>
+
+    <form action="{{ url_for('mentor_subscribe_pay') }}" method="post" class="mt-6">
+      <input type="hidden" name="country" value="{{ country }}" />
+      <button class="bg-indigo-600 text-white px-5 py-2 rounded" type="submit">Pay now</button>
+      <a href="{{ url_for('mentor_apply') }}" class="ml-4 text-sm text-gray-500">Cancel</a>
+    </form>
+
+    <p class="text-xs text-gray-400 mt-4">We support Paystack for NGN payments and Stripe for international payments. You'll be billed monthly by the platform.</p>
+  </div>
+</div>
+{% endblock %}

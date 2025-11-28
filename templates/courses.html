@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Courses — Aura Skills</title>
+    <link rel="stylesheet" href="../static/styles.css">
+    <style>
+        /* Specific CSS for Course List Layout */
+        .course-grid {
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: var(--space-lg);
+            margin-top: var(--space-lg);
+        }
+        .course-card {
+            padding: var(--space-lg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            height: 100%;
+            display: block;
+            transition: all 0.3s ease;
+        }
+        .course-card.hidden {
+            display: none;
+        }
+        .levels {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-sm);
+            margin-top: var(--space-md);
+        }
+        /* Update for button-like appearance */
+        .levels a {
+            display: inline-block;
+            padding: 6px 12px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-weight: 600;
+            font-size: 0.9em;
+            text-decoration: none;
+            color: var(--text-primary);
+            transition: background 0.2s;
+            /* 💡 Key change: Add role and data attributes for JS targeting */
+            cursor: pointer;
+        }
+        .levels a:hover {
+            background: var(--hover);
+            border-color: var(--accent);
+        }
+
+        /* NEW STYLE FOR SCREEN READER BUTTON & HEADER ALIGNMENT */
+        .sr-button {
+            padding: 8px 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            background-color: var(--focus, #007bff); /* Focus color or Bootstrap primary */
+            color: white;
+            transition: background-color 0.2s;
+        }
+        .sr-button:hover {
+            background-color: #0056b3; 
+        }
+        .page-header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+    </style>
+    <script>
+        const IS_LOGGED_IN = {{ 'true' if is_logged_in else 'false' }}; 
+        const LOGIN_URL = '{{ url_for("login") }}'; 
+        const DETAILS_URL = '{{ url_for("coursesdetails") }}';
+
+        // --- TEXT-TO-SPEECH (TTS) SCREEN READER FUNCTIONS ---
+        const isSpeechSupported = 'speechSynthesis' in window;
+
+        function readPageContent() {
+            if (!isSpeechSupported) {
+                alert("Text-to-Speech (TTS) is not supported by your browser.");
+                return;
+            }
+
+            if (window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+            }
+
+            const mainElement = document.getElementById('main');
+            if (!mainElement) return;
+
+            let textToRead = document.title + ". ";
+            
+            // Read main title and description
+            textToRead += mainElement.querySelector('h1').textContent + ". ";
+            textToRead += mainElement.querySelector('.lead').textContent + ". ";
+
+            // Read the filter area
+            const searchLabel = mainElement.querySelector('label[for="search"]').textContent;
+            textToRead += searchLabel + ". ";
+
+            // Read each course card
+            const courseCards = mainElement.querySelectorAll('.course-card:not(.hidden)');
+            textToRead += `Currently showing ${courseCards.length} courses. `;
+
+            courseCards.forEach(card => {
+                const title = card.querySelector('h2').textContent.trim();
+                const description = card.querySelector('p').textContent.trim();
+                const levelLinks = Array.from(card.querySelectorAll('.levels a')).map(a => a.textContent).join(', ');
+
+                textToRead += `Course: ${title}. ${description}. Available Tracks: ${levelLinks}. `;
+            });
+
+            // Read the note at the bottom
+            const note = mainElement.querySelector('p:last-of-type').textContent.trim();
+            textToRead += note.replace(/\*/g, ' ').replace('Note:', 'Important Note: ');
+            
+            const utterance = new SpeechSynthesisUtterance(textToRead);
+            utterance.rate = 1.0; 
+            utterance.volume = 1.0; 
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function toggleScreenReader() {
+            const button = document.getElementById('sr-button');
+            if (!button) return;
+
+            if (sessionStorage.getItem('tts_active_list') === 'true') {
+                // If active, deactivate
+                sessionStorage.setItem('tts_active_list', 'false');
+                button.textContent = "🔊 Activate Screen Reader";
+                button.setAttribute('aria-pressed', 'false');
+                button.style.backgroundColor = 'var(--focus, #007bff)';
+                if (window.speechSynthesis.speaking) {
+                    window.speechSynthesis.cancel();
+                }
+            } else {
+                // If inactive, activate and start reading
+                sessionStorage.setItem('tts_active_list', 'true');
+                button.textContent = "⏸ Stop Reading";
+                button.setAttribute('aria-pressed', 'true');
+                button.style.backgroundColor = '#dc3545'; // Red for stop
+                readPageContent();
+            }
+        }
+        // --- END TTS FUNCTIONS ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Screen Reader Initialization ---
+            const srButton = document.getElementById('sr-button');
+            if (srButton) {
+                if (sessionStorage.getItem('tts_active_list') === 'true') {
+                    srButton.textContent = "⏸ Stop Reading";
+                    srButton.style.backgroundColor = '#dc3545';
+                    srButton.setAttribute('aria-pressed', 'true');
+                } else {
+                    srButton.textContent = "🔊 Activate Screen Reader";
+                    srButton.style.backgroundColor = 'var(--focus, #007bff)';
+                    srButton.setAttribute('aria-pressed', 'false');
+                }
+                srButton.addEventListener('click', toggleScreenReader);
+            }
+            // --- End Screen Reader Initialization ---
+
+
+            const searchInput = document.getElementById('search');
+            const courseCards = document.querySelectorAll('.course-grid .course-card');
+            const courseLinks = document.querySelectorAll('.levels a'); 
+
+            /**
+             * Handles the redirection and login check for course links.
+             * @param {string} skill - The skill key (e.g., 'webdev').
+             * @param {string} level - The track level (e.g., 'beginner').
+             */
+            const openCourseDetails = (skill, level) => {
+                // Stop the screen reader before navigating
+                if (window.speechSynthesis.speaking) {
+                    window.speechSynthesis.cancel();
+                }
+                sessionStorage.setItem('tts_active_list', 'false'); // Reset state before leaving
+
+                const nextUrl = `${DETAILS_URL}?skill=${skill}&level=${level}`;
+
+                if (IS_LOGGED_IN === 'false') {
+                    alert("Please log in to view course details and enroll.");
+                    // Redirect to the login page with the intended destination
+                    window.location.href = `${LOGIN_URL}?next=${encodeURIComponent(nextUrl)}`;
+                } else {
+                    // User is logged in, proceed to the course details page
+                    window.location.href = nextUrl;
+                }
+            };
+
+            // --- Course Filtering Logic ---
+            const filterCourses = () => {
+                const searchTerm = searchInput.value.toLowerCase().trim();
+                courseCards.forEach(card => {
+                    const textContent = card.textContent.toLowerCase();
+                    if (textContent.includes(searchTerm)) {
+                        card.classList.remove('hidden');
+                    } else {
+                        card.classList.add('hidden');
+                    }
+                });
+                // Note: We don't restart the screen reader here as the filter is meant to be silent.
+            };
+
+            if (searchInput) {
+                searchInput.addEventListener('input', filterCourses);
+            }
+            
+            // --- Course Link Listener ---
+            courseLinks.forEach(link => {
+                // Prevent default navigation
+                link.addEventListener('click', (event) => {
+                    event.preventDefault(); 
+                    
+                    // Get data attributes
+                    const skill = link.getAttribute('data-skill');
+                    const level = link.getAttribute('data-level');
+
+                    // Use the centralized function
+                    openCourseDetails(skill, level);
+                });
+            });
+        });
+    </script>
+</head>
+<body>
+    <a href="#main" class="skip-link">Skip to main content</a>
+    <div class="container wrap">
+        
+        <header class="page-header-container">
+            <a href="{{ url_for('dashboard') }}" style="font-weight:600">← Back to Home</a>
+            <button id="sr-button" class="sr-button" aria-live="polite" aria-pressed="false">🔊 Activate Screen Reader</button>
+        </header>
+        
+        <main id="main">
+            <h1>Explore All Courses 📚</h1>
+            <p class="lead" style="color:var(--text-muted)">Over 25 digital skills built for audio-first learning. Choose a skill to view tracks and tool requirements.</p>
+
+            <div class="card filters" style="margin-top:var(--space-lg); padding:var(--space-md);">
+                <label for="search" style="font-weight:600;display:block; margin-bottom: var(--space-sm);">Search courses</label>
+                <input id="search" type="search" aria-label="Search courses" placeholder="e.g. web development, graphic design" style="width:100%; padding: 10px;" />
+            </div>
+
+            <div class="grid course-grid" role="list">
+                
+                <article class="course-card" role="listitem" aria-labelledby="c1">
+                    <h2 id="c1" style="margin-top:0">💻 Web Development</h2>
+                    <p style="color:var(--text-muted)">Embedded editors: VS Code (Monaco), Terminal, Git GUI. Learn HTML, CSS, JavaScript, and frameworks.</p>
+                    <div class="levels">
+                        <a href="#" data-skill="webdev" data-level="beginner">Beginner</a>
+                        <a href="#" data-skill="webdev" data-level="intermediate">Intermediate</a>
+                        <a href="#" data-skill="webdev" data-level="professional">Professional</a>
+                    </div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c2">
+                    <h2 id="c2" style="margin-top:0">🎨 Graphic Design</h2>
+                    <p style="color:var(--text-muted)">Choose workspaces: Canva, Photoshop-like editor. Focus on visual communication and accessibility in design.</p>
+                    <div class="levels">
+                        <a href="#" data-skill="graphic" data-level="beginner">Beginner</a>
+                        <a href="#" data-skill="graphic" data-level="intermediate">Intermediate</a>
+                        <a href="#" data-skill="graphic" data-level="professional">Professional</a>
+                    </div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c3">
+                    <h2 id="c3" style="margin-top:0">📊 Data Science</h2>
+                    <p style="color:var(--text-muted)">Interactive notebooks, terminal, dataset manager included. Master data analysis, visualization, and ML models.</p>
+                    <div class="levels"><a href="#" data-skill="data" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c4">
+                    <h2 id="c4" style="margin-top:0">📢 Digital Marketing</h2>
+                    <p style="color:var(--text-muted)">Includes SEO tools, analytics sandbox and campaign simulators. Learn strategy, content creation, and performance tracking.</p>
+                    <div class="levels"><a href="#" data-skill="marketing" data-level="general">Open Details</a></div>
+                </article>
+                
+                <article class="course-card" role="listitem" aria-labelledby="c5">
+                    <h2 id="c5" style="margin-top:0">✨ UI/UX Design</h2>
+                    <p style="color:var(--text-muted)">Focus on Figma/Wireframing tools, accessibility audits, and user flow mapping. Design inclusive digital products.</p>
+                    <div class="levels"><a href="#" data-skill="uiux" data-level="general">Open Details</a></div>
+                </article>
+                
+                <article class="course-card" role="listitem" aria-labelledby="c6">
+                    <h2 id="c6" style="margin-top:0">🤖 AI/ML Engineering</h2>
+                    <p style="color:var(--text-muted)">Advanced topics in deep learning and model deployment, using Python notebooks and accessible data structures.</p>
+                    <div class="levels"><a href="#" data-skill="aiml" data-level="general">Open Details</a></div>
+                </article>
+                
+                <article class="course-card" role="listitem" aria-labelledby="c7">
+                    <h2 id="c7" style="margin-top:0">☁️ Cloud Computing (AWS/Azure)</h2>
+                    <p style="color:var(--text-muted)">Accessible CLI and cloud environment management training. Focus on infrastructure and scalable services.</p>
+                    <div class="levels"><a href="#" data-skill="cloud" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c8">
+                    <h2 id="c8" style="margin-top:0">🛡️ Cybersecurity Fundamentals</h2>
+                    <p style="color:var(--text-muted)">Learn network security, ethical hacking basics, and threat analysis using screen-reader friendly terminal tools.</p>
+                    <div class="levels"><a href="#" data-skill="cybersec" data-level="general">Open Details</a></div>
+                </article>
+                
+                <article class="course-card" role="listitem" aria-labelledby="c9">
+                    <h2 id="c9" style="margin-top:0">🐞 Software Quality Assurance (QA)</h2>
+                    <p style="color:var(--text-muted)">Master automated testing, bug reporting, and accessibility testing (WCAG) via keyboard and screen reader simulation.</p>
+                    <div class="levels"><a href="#" data-skill="qa" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c10">
+                    <h2 id="c10" style="margin-top:0">📝 Technical Writing</h2>
+                    <p style="color:var(--text-muted)">Create clear documentation, user manuals, and API guides. Focus on Markdown and accessible document formats.</p>
+                    <div class="levels"><a href="#" data-skill="techwrite" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c11">
+                    <h2 id="c11" style="margin-top:0">📱 Social Media Management</h2>
+                    <p style="color:var(--text-muted)">Use scheduling and analytics tools to manage campaigns. Emphasize creating accessible content (alt text, captions).</p>
+                    <div class="levels"><a href="#" data-skill="socialmedia" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c12">
+                    <h2 id="c12" style="margin-top:0">🔗 Blockchain Development</h2>
+                    <p style="color:var(--text-muted)">Introduction to Solidity and smart contract development using terminal-based IDEs and command-line tools.</p>
+                    <div class="levels"><a href="#" data-skill="blockchain" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c13">
+                    <h2 id="c13" style="margin-top:0">🛒 E-commerce Management</h2>
+                    <p style="color:var(--text-muted)">Manage online stores (Shopify, WooCommerce) focusing on inventory, product descriptions, and accessible customer service.</p>
+                    <div class="levels"><a href="#" data-skill="ecommerce" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c14">
+                    <h2 id="c14" style="margin-top:0">📅 Project Management (Scrum/Agile)</h2>
+                    <p style="color:var(--text-muted)">Use accessible platforms like Trello or Jira via keyboard to plan, execute, and monitor digital projects.</p>
+                    <div class="levels"><a href="#" data-skill="pm" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c15">
+                    <h2 id="c15" style="margin-top:0">🗄️ SQL & Database Management</h2>
+                    <p style="color:var(--text-muted)">Learn SQL queries, relational database design, and database administration using terminal interfaces.</p>
+                    <div class="levels"><a href="#" data-skill="sql" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c16">
+                    <h2 id="c16" style="margin-top:0">🐍 Python Programming</h2>
+                    <p style="color:var(--text-muted)">Foundation in Python for scripting, automation, and core programming concepts using accessible code editors.</p>
+                    <div class="levels"><a href="#" data-skill="python" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c17">
+                    <h2 id="c17" style="margin-top:0">✍️ SEO & Web Copywriting</h2>
+                    <p style="color:var(--text-muted)">Write compelling, search-engine-optimized content. Focus on structure and voice for screen readers and search engines.</p>
+                    <div class="levels"><a href="#" data-skill="copywrite" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c18">
+                    <h2 id="c18" style="margin-top:0">🎬 Accessible Video & Audio Editing</h2>
+                    <p style="color:var(--text-muted)">Master basic video/audio editing using keyboard shortcuts. Focus on creating high-quality, captioned, and described media.</p>
+                    <div class="levels"><a href="#" data-skill="videoedit" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c19">
+                    <h2 id="c19" style="margin-top:0">📱 Mobile App Development (React Native)</h2>
+                    <p style="color:var(--text-muted)">Build cross-platform mobile apps with a focus on native accessibility features (TalkBack, VoiceOver).</p>
+                    <div class="levels"><a href="#" data-skill="mobiledev" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c20">
+                    <h2 id="c20" style="margin-top:0">🐧 Linux Administration</h2>
+                    <p style="color:var(--text-muted)">Learn command line interface (CLI) system management, scripting, and server maintenance.</p>
+                    <div class="levels"><a href="#" data-skill="linux" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c21">
+                    <h2 id="c21" style="margin-top:0">📈 Business Analysis</h2>
+                    <p style="color:var(--text-muted)">Requirements gathering, process mapping, and stakeholder communication using accessible documentation tools.</p>
+                    <div class="levels"><a href="#" data-skill="businessanalysis" data-level="general">Open Details</a></div>
+                </article>
+                
+                <article class="course-card" role="listitem" aria-labelledby="c22">
+                    <h2 id="c22" style="margin-top:0">📧 Productivity Suite Mastery</h2>
+                    <p style="color:var(--text-muted)">Advanced keyboard navigation and screen reader use in Google Workspace and Microsoft 365 applications.</p>
+                    <div class="levels"><a href="#" data-skill="m365" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c23">
+                    <h2 id="c23" style="margin-top:0">🎮 Accessible Game Design (Unity)</h2>
+                    <p style="color:var(--text-muted)">Introduction to Unity engine for designing games that include audio and tactile feedback for all users.</p>
+                    <div class="levels"><a href="#" data-skill="gamedev" data-level="general">Open Details</a></div>
+                </article>
+                
+                <article class="course-card" role="listitem" aria-labelledby="c24">
+                    <h2 id="c24" style="margin-top:0">⚙️ DevOps Fundamentals</h2>
+                    <p style="color:var(--text-muted)">Continuous integration/delivery (CI/CD) using Git and accessible automation scripting tools.</p>
+                    <div class="levels"><a href="#" data-skill="devops" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c25">
+                    <h2 id="c25" style="margin-top:0">♿ Digital Accessibility Consulting</h2>
+                    <p style="color:var(--text-muted)">Become an expert in WCAG standards, conducting audits, and advising businesses on inclusion best practices.</p>
+                    <div class="levels"><a href="#" data-skill="a11yconsult" data-level="general">Open Details</a></div>
+                </article>
+
+                <article class="course-card" role="listitem" aria-labelledby="c26">
+                    <h2 id="c26" style="margin-top:0">📈 Data Visualization & Reporting</h2>
+                    <p style="color:var(--text-muted)">Create accessible reports and data dashboards using tools like Tableau/Power BI with focus on alternative text and keyboard interaction.</p>
+                    <div class="levels"><a href="#" data-skill="dataviz" data-level="general">Open Details</a></div>
+                </article>
+                
+                <article class="course-card" role="listitem" aria-labelledby="c27">
+                    <h2 id="c27" style="margin-top:0">🏠 Remote Work & Collaboration</h2>
+                    <p style="color:var(--text-muted)">Master remote communication (Slack, Zoom) and file management with a focus on keyboard-only efficiency.</p>
+                    <div class="levels"><a href="#" data-skill="remotework" data-level="general">Open Details</a></div>
+                </article>
+                
+                <article class="course-card" role="listitem" aria-labelledby="c28">
+                    <h2 id="c28" style="margin-top:0">💰 Financial Modeling & Analysis</h2>
+                    <p style="color:var(--text-muted)">Build financial statements and valuation models using screen-reader friendly spreadsheet environments.</p>
+                    <div class="levels"><a href="#" data-skill="finance" data-level="general">Open Details</a></div>
+                </article>
+                
+                <article class="course-card" role="listitem" aria-labelledby="c29">
+                    <h2 id="c29" style="margin-top:0">⚙️ C++ Programming</h2>
+                    <p style="color:var(--text-muted)">Fundamentals of low-level programming, memory management, and performance optimization for system software.</p>
+                    <div class="levels"><a href="#" data-skill="cpp" data-level="general">Open Details</a></div>
+                </article>
+
+            </div>
+
+            <p style="margin-top:var(--space-xl); border-top:1px solid var(--border); padding-top:var(--space-md); font-size:0.9em; color:var(--text-muted)">
+                **Note:** All courses are **6 months** per track. **Premium** unlocks full tool features and certification. Enrollment in a second course while still active is billed separately (see <a href="pricing.html">Pricing</a>).
+            </p>
+        </main>
+        
+        <footer>
+            <div>© Aura Skills — inclusive learning • <a href="contact.html">Contact & Support</a> • <a href="about.html">About</a></div>
+        </footer>
+    </div>
+</body>
+</html>

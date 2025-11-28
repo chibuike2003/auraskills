@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pricing — Aura Skills</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Tailwind Configuration */
+        :root {
+            /* Define colors for easy use in non-Tailwind contexts (though we will use Tailwind classes) */
+            --color-accent: #7C3AED;
+            --color-secondary: #34D399;
+            --color-focus: #FACA15;
+        }
+
+        /* Set a default font */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f9;
+        }
+        
+        /* Utility for feature checkmark alignment */
+        .feature-item::before {
+            content: '✓';
+            color: var(--color-secondary);
+            font-weight: 700;
+            margin-right: 8px;
+            display: inline-block;
+            width: 1.5rem; /* Ensure checkmark aligns nicely */
+            text-align: center;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'accent': '#7C3AED',
+                        'accent-light': '#A78BFA',
+                        'secondary': '#34D399',
+                        'focus': '#FACA15',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Back Link / Status -->
+        <div class="flex justify-between items-center mb-6">
+            <a href="{% if is_logged_in %}{{ url_for('dashboard') }}{% else %}{{ url_for('index') }}{% endif %}" 
+               class="text-sm font-medium text-gray-600 hover:text-accent transition-colors">
+               ← Home / Dashboard
+            </a>
+            <span class="px-3 py-1 text-xs font-semibold rounded-full bg-gray-200 text-gray-700">
+                Current Status: {{ user_status }}
+            </span>
+        </div>
+        
+        <main id="main" class="mt-8">
+            <h1 class="text-4xl font-extrabold text-gray-900 text-center mb-2">
+                Affordable Pricing for Digital Skills 🏷️
+            </h1>
+            <p class="text-xl text-gray-500 text-center max-w-3xl mx-auto mb-10">
+                Invest in your accessibility-focused learning with flexible options built around 6-month skill tracks.
+            </p>
+
+            <!-- Location Info -->
+            <p class="text-center text-sm mb-12 text-accent-light font-medium">
+                🌎 <strong class="text-gray-700">Your Detected Location:</strong> {{ location_data }}
+                <span class="text-gray-500 italic ml-2">(Pricing adjusted based on region.)</span>
+            </p>
+
+            <!-- Flash Messages Area -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="space-y-3 mb-6 max-w-3xl mx-auto">
+                    {% for category, message in messages %}
+                        {% set bg_color = 'bg-red-100 border-red-400 text-red-700' if category == 'error' else 'bg-yellow-100 border-yellow-400 text-yellow-700' if category == 'info' else 'bg-green-100 border-green-400 text-green-700' %}
+                        <div class="p-4 border-l-4 rounded-lg shadow-sm {{ bg_color }}" role="alert">
+                            <p class="font-semibold">{{ message }}</p>
+                        </div>
+                    {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <!-- Pricing Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+                
+                <!-- Free Preview Tier -->
+                <div class="bg-white p-8 rounded-2xl text-center shadow-lg border border-gray-200 flex flex-col justify-between">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2">Free Preview </h2>
+                        <p class="text-gray-500 mb-4">Explore the platform and sample the learning environment.</p>
+                        
+                        <div class="text-5xl font-extrabold text-gray-900 my-4">
+                            $0
+                        </div>
+                        <p class="text-gray-500 font-semibold mb-6">Always Free</p>
+
+                        <ul class="list-none p-0 text-left mt-8 mb-4 space-y-3">
+                            <li class="flex items-start text-gray-700 font-medium feature-item">Limited preview content</li>
+                            <li class="flex items-start text-gray-700 font-medium feature-item">Sample audio lessons</li>
+                            <li class="flex items-start text-gray-700 font-medium feature-item">Basic keyboard navigation test</li>
+                            <li class="flex items-start text-gray-400 line-through">
+                                <span class="text-red-500 mr-2 ml-1">❌</span> Full course access
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <a href="{{ url_for('coursesdetails') }}" class="w-full py-3 px-6 border border-gray-400 rounded-lg cursor-pointer text-gray-700 font-semibold transition hover:bg-gray-100 shadow-sm mt-6">
+                        Start Free Preview
+                    </a>
+                </div>
+                
+                <!-- Premium Tier (Highlighted) -->
+                <div class="bg-white p-8 rounded-2xl text-center shadow-2xl border-2 border-accent shadow-accent-light/40 flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block bg-accent-light/20 text-accent font-bold text-xs px-3 py-1 rounded-full mb-4">
+                            MOST POPULAR
+                        </span>
+                        <h2 class="text-3xl font-bold text-accent mb-2">Premium Course Access</h2>
+                        <p class="text-gray-600 mb-4">Access one complete 6-month skill track, billed monthly.</p>
+                        
+                        <!-- Price Display (Corrected for Jinja variable access) -->
+                        <div class="text-6xl font-extrabold text-accent my-4">
+                            {{ recommended_price.display }}
+                        </div>
+                        <p class="text-gray-600 font-extrabold mb-1">Monthly Fee per Course</p>
+                        
+                        <p class="text-sm text-gray-500 mb-6">
+                            ({{ recommended_price.currency }} Pricing)
+                        </p>
+
+                        <ul class="list-none p-0 text-left mt-8 mb-4 space-y-3">
+                            <li class="flex items-start text-gray-800 font-medium feature-item"><span class="text-accent">✓</span> Full curriculum (Beginner, Intermediate, or Professional)</li>
+                            <li class="flex items-start text-gray-800 font-medium feature-item"><span class="text-accent">✓</span> Complete **embedded tool workspace** access</li>
+                            <li class="flex items-start text-gray-800 font-medium feature-item"><span class="text-accent">✓</span> Graded projects and **AI Rater** feedback</li>
+                            <li class="flex items-start text-gray-800 font-medium feature-item"><span class="text-accent">✓</span> Verifiable **Certificate of Completion**</li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Enrollment Button -->
+                    {% if is_logged_in %}
+                        <form method="POST" action="{{ url_for('initiate_payment') }}" class="mt-auto">
+                            <input type="hidden" name="action" value="enroll_premium">
+                            <button type="submit" class="w-full py-3 px-6 border-0 rounded-lg cursor-pointer text-white font-bold text-lg transition bg-accent hover:bg-violet-700 shadow-xl shadow-accent/30">
+                                Enroll & Pay Now ({{ recommended_price.currency }}) →
+                            </button>
+                        </form>
+                        <!-- Added Support Link after payment button -->
+                        <p class="text-xs text-gray-500 mt-3">
+                            Experiencing payment issues? <a href="{{ url_for('contact') }}" class="text-accent hover:underline font-medium">Contact Support</a>
+                        </p>
+                    {% else %}
+                        <div class="mt-auto pt-4">
+                            <p class="text-sm mb-4 text-gray-500">
+                                You must log in or sign up before starting the payment.
+                            </p>
+                            <a href="{{ url_for('signup') }}" class="w-full py-3 px-6 border-0 rounded-lg cursor-pointer text-white font-bold text-lg transition bg-accent hover:bg-violet-700 shadow-xl shadow-accent/30 block">
+                                Sign Up to Enroll →
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Policy Card -->
+            <div class="bg-focus/5 p-6 rounded-xl border border-focus/30 mt-16 shadow-md max-w-4xl mx-auto">
+                <h3 class="text-xl font-bold text-focus mb-3 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2 text-focus" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Enrollment & Billing Policy
+                </h3>
+                <p class="text-sm text-gray-700 mb-2">
+                    <strong>Regional Pricing:</strong> The fee displayed above (<strong>{{ recommended_price.display }}</strong>) is your recommended monthly price based on your current location ({{ location_data }}). This fee is charged per active 6-month skill track.
+                </p>
+                <p class="text-sm text-gray-700">
+                    <strong>Multiple Courses:</strong> If you enroll in an additional course track while your current course is active, you will be charged the monthly Premium price for each active course. Each course lasts 6 months.
+                </p>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="mt-20 border-t border-gray-200 pt-6 text-center text-sm text-gray-500">
+            <div>
+                © Aura Skills — inclusive learning • 
+                <a href="{{ url_for('contact') }}" class="hover:text-accent">Contact & Support</a> • 
+                <a href="{{ url_for('about') }}" class="hover:text-accent">About</a>
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

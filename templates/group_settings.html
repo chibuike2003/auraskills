@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Group Settings: {{ group.name }}{% endblock %}
+
+{% block content %}
+<h1 class="mt-4">Group Settings: {{ group.name }}</h1>
+<hr>
+
+<div class="mb-4">
+    <a href="{{ url_for('group_view', group_id=group.id) }}" class="btn btn-secondary">← Back to Group Chat</a>
+</div>
+
+<h2>Manage Group Details</h2>
+
+<form method="POST" action="{{ url_for('group_settings', group_id=group.id) }}">
+    <div class="mb-3">
+        <label for="name" class="form-label">Group Name</label>
+        <input type="text" class="form-control" id="name" name="name" value="{{ group.name }}" required>
+    </div>
+    <div class="mb-3">
+        <label for="description" class="form-label">Description</label>
+        <textarea class="form-control" id="description" name="description" rows="3">{{ group.description }}</textarea>
+    </div>
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="is_locked" name="is_locked" 
+               {% if group.is_locked %}checked{% endif %}>
+        <label class="form-check-label" for="is_locked">
+            Lock Group (Restrict posting to admins only)
+        </label>
+    </div>
+    <button type="submit" class="btn btn-primary">Save Group Settings</button>
+</form>
+
+<h2 class="mt-5">Group Members (Admin Management)</h2>
+<p class="text-muted">You can remove members from the main group chat page.</p>
+
+{% endblock %}

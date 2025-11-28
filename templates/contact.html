@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Contact — Aura Skills</title>
+    <link rel="stylesheet" href="../static/styles.css">
+    <style>
+        /* Specific CSS for Contact Page Layout */
+        .contact-info {
+            font-size: 1.125rem;
+            margin-bottom: var(--space-md);
+        }
+        .contact-info p {
+            margin: var(--space-sm) 0;
+        }
+        .contact-form-section {
+            margin-top: var(--space-xl);
+            padding: var(--space-lg);
+            background: var(--card);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border);
+        }
+        .contact-support-note {
+            margin-top: var(--space-lg);
+            border-top: 1px solid var(--border);
+            padding-top: var(--space-md);
+        }
+        /* Error Styling */
+        .error { color: #cc0000; font-size: 0.9em; margin-top: -10px; margin-bottom: 10px; }
+        .flash-message { padding: 10px; margin-bottom: 15px; border-radius: 4px; }
+        .flash-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .flash-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+    </style>
+</head>
+<body>
+    <a href="#main" class="skip-link">Skip to main content</a>
+    <div class="container wrap" id="main">
+        
+        <header>
+            <a href="{{ url_for('index') }}" style="font-weight:600">← Home</a> 
+            <h1>Contact & Support 📞</h1>
+        </header>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-message flash-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% if errors.general %}
+            <div class="flash-message flash-error">{{ errors.general }}</div>
+        {% endif %}
+
+        <section class="card">
+            <div class="contact-info">
+                <p>We're here to help you succeed. Choose your preferred method to reach us:</p>
+                <p>
+                    **Email:** <a href="mailto:support@auraskills.org" style="font-weight:600">support@auraskills.org</a>
+                </p>
+                <p>
+                    **Phone (Voice Support):** <a href="tel:+2348000000000" style="font-weight:600">+234 800 000 0000</a>
+                </p>
+            </div>
+            
+            <div class="contact-support-note">
+                <p style="font-weight:600; margin-bottom: var(--space-sm);">Need accessibility support?</p>
+                <p style="color:var(--text-muted)">
+                    For **accessibility support**, please choose "**Accessibility help**" when contacting us via email, and we'll ensure you receive prompt, voice-assisted guidance.
+                </p>
+            </div>
+        </section>
+
+        <section class="card contact-form-section" aria-labelledby="form-heading">
+            <h2 id="form-heading" style="margin-top:0;">Send us a Message 📧</h2>
+            <form action="{{ url_for('contact') }}" method="POST"> 
+                
+                <label for="name">Your Name 
+                    {% if user %}<span style="color:var(--text-muted); font-size:0.9em;">(Read-only for logged-in users)</span>{% endif %}
+                </label>
+                <input id="name" name="name" type="text" required placeholder="John Doe" 
+                        value="{{ user.name if user else (values.name if values else '') }}"
+                        {% if user %}readonly{% endif %}>
+                {% if errors.name %}<p class="error">{{ errors.name }}</p>{% endif %}
+
+                <label for="email">Email address
+                    {% if user %}<span style="color:var(--text-muted); font-size:0.9em;">(Read-only for logged-in users)</span>{% endif %}
+                </label>
+                <input id="email" name="email" type="email" required placeholder="your.name@example.com"
+                        value="{{ user.email if user else (values.email if values else '') }}"
+                        {% if user %}readonly{% endif %}>
+                {% if errors.email %}<p class="error">{{ errors.email }}</p>{% endif %}
+                
+                <label for="topic">Topic</label>
+                <select id="topic" name="topic" required>
+                    <option value="" disabled {% if not values.topic %}selected{% endif %}>Select a topic...</option>
+                    <option value="billing" {% if values.topic == 'billing' %}selected{% endif %}>Billing/Payment</option>
+                    <option value="accessibility" {% if values.topic == 'accessibility' %}selected{% endif %}>Accessibility help</option>
+                    <option value="technical" {% if values.topic == 'technical' %}selected{% endif %}>Technical Support</option>
+                    <option value="general" {% if values.topic == 'general' %}selected{% endif %}>General Inquiry</option>
+                </select>
+                {% if errors.topic %}<p class="error">{{ errors.topic }}</p>{% endif %}
+                
+                <label for="message">Message</label>
+                <textarea id="message" name="message" rows="5" required placeholder="How can we help you?">{{ values.message if values else '' }}</textarea>
+                {% if errors.message %}<p class="error">{{ errors.message }}</p>{% endif %}
+                
+                <button type="submit" class="button primary" style="margin-top:var(--space-md)">Submit Request</button>
+            </form>
+        </section>
+
+        <footer>
+            <div style="margin-top:var(--space-xl); color:var(--text-muted); font-size:0.9em;">
+                Office Hours: Monday - Friday, 9:00 AM - 5:00 PM WAT.
+            </div>
+        </footer>
+    </div>
+</body>
+</html>

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Community App{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    
+    {# <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}"> #}
+    
+    <style>
+        /* Existing Bootstrap Overrides */
+        .flash-message { margin-top: 20px; }
+        .member-list, .group-list { max-height: 400px; overflow-y: auto; }
+        .chat-container { height: 70vh; overflow-y: scroll; display: flex; flex-direction: column-reverse; }
+        .message-box { padding: 8px 15px; border-radius: 10px; margin-bottom: 5px; max-width: 70%; }
+        .message-self { background-color: #d1e7dd; margin-left: auto; }
+        .message-other { background-color: #f8f9fa; }
+        
+        /* --- ACCESSIBILITY MODE STYLES (NEW) --- */
+        .accessibility-mode {
+            font-size: 1.15em; 
+            line-height: 1.7; 
+            letter-spacing: 0.03em; 
+            color: black !important; 
+            background-color: white !important;
+        }
+        /* Override Bootstrap defaults for high contrast */
+        .accessibility-mode .bg-dark, 
+        .accessibility-mode .navbar-dark {
+            background-color: black !important;
+            color: white !important;
+            border-bottom: 2px solid #7a3a99; /* Accent for distinction */
+        }
+        .accessibility-mode .text-muted, 
+        .accessibility-mode .navbar-nav .nav-link {
+            color: white !important; 
+        }
+        .accessibility-mode a:focus,
+        .accessibility-mode button:focus,
+        .accessibility-mode input:focus,
+        .accessibility-mode textarea:focus {
+            outline: 3px solid #7a3a99 !important; 
+            outline-offset: 2px;
+        }
+
+        /* --- TOGGLE SWITCH STYLES (NEW) --- */
+        .sr-toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 5px 15px;
+            margin-right: 20px;
+        }
+        .sr-toggle-label {
+            font-weight: 600;
+            font-size: 14px;
+            color: #ccc; /* Match navbar dark theme */
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 40px;
+            height: 24px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: #3a997a; }
+        input:checked + .slider:before { transform: translateX(16px); }
+    </style>
+</head>
+<body class="{% if session.get('screen_reader_mode') %}accessibility-mode{% endif %}">
+    
+    <script>
+        // Global variable to track user choice for Voice Reading (TTS).
+        let useTTSVoice = false;
+        // Global variable for screen reader mode (set by Jinja from Flask session)
+        let screenReaderModeEnabled = {{ 'true' if session.get('screen_reader_mode') else 'false' }};
+
+        // Function to read text content (Web Speech API)
+        function readPageContent() {
+            if (!useTTSVoice || !('speechSynthesis' in window)) {
+                return;
+            }
+            if (window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+            }
+
+            // Target main content areas 
+            const mainElement = document.querySelector('.container main, .container .col-md-9, .container'); 
+            if (mainElement) {
+                const pageTitle = document.title;
+                // Target essential text elements 
+                const textElements = mainElement.querySelectorAll('h1, h2, h3, h4, p, li, blockquote, div[role="alert"]');
+                let textToRead = pageTitle + ". ";
+                textElements.forEach(el => {
+                    textToRead += (el.textContent || el.innerText) + ". ";
+                });
+                
+                const utterance = new SpeechSynthesisUtterance(textToRead);
+                utterance.rate = 1.0; 
+                utterance.volume = 1.0; 
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+        
+        // Function to toggle the server-side accessibility mode and update UI
+        async function toggleScreenReaderMode(checkbox) {
+            const isChecked = checkbox.checked;
+            
+            try {
+                // This route MUST be implemented in your Flask application for persistence
+                const response = await fetch('{{ url_for("api_toggle_screen_reader_mode") }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    screenReaderModeEnabled = data.mode_enabled;
+                    
+                    const body = document.body;
+                    if (screenReaderModeEnabled) {
+                        body.classList.add('accessibility-mode');
+                        // Start reading if TTS is the user's local preference
+                        if (sessionStorage.getItem('use_tts_voice') === 'true') { 
+                            useTTSVoice = true; // Ensure local flag is set
+                            readPageContent();
+                        }
+                    } else {
+                        body.classList.remove('accessibility-mode');
+                        if (window.speechSynthesis.speaking) {
+                            window.speechSynthesis.cancel();
+                        }
+                    }
+                } else {
+                    console.error("Failed to toggle mode:", data);
+                    checkbox.checked = !isChecked; // Revert the switch if API fails
+                }
+            } catch (error) {
+                console.error('Network error during mode toggle:', error);
+                checkbox.checked = !isChecked; // Revert the switch if network fails
+            }
+        }
+
+
+        // --- Main DOM Ready Logic ---
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // 1. Load TTS preference from sessionStorage
+            if (sessionStorage.getItem('use_tts_voice') === 'true') {
+                useTTSVoice = true;
+                
+                // If Accessibility Mode is enabled on the server, start reading on load (for persistence)
+                if (screenReaderModeEnabled) {
+                    readPageContent();
+                }
+            }
+            
+            // 2. Screen Reader Mode Toggle Event Listener 
+            const srToggleCheckbox = document.getElementById('screen-reader-toggle');
+            if (srToggleCheckbox) {
+                srToggleCheckbox.addEventListener('change', () => {
+                    toggleScreenReaderMode(srToggleCheckbox);
+                });
+            }
+
+            // 3. Cleanup: Stop TTS if the user navigates away or closes the tab
+            window.addEventListener('beforeunload', () => {
+                if (window.speechSynthesis.speaking) {
+                    window.speechSynthesis.cancel();
+                }
+            });
+        });
+    </script>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('commudashboard') }}">🏡 AURA SKILLS</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item d-flex align-items-center">
+                        <div class="sr-toggle-container">
+                            <label for="screen-reader-toggle" class="sr-toggle-label">
+                                Accessibility Mode
+                            </label>
+                            <label class="switch">
+                                <input type="checkbox" id="screen-reader-toggle" 
+                                       {% if session.get('screen_reader_mode') %}checked{% endif %}
+                                       aria-checked="{{ 'true' if session.get('screen_reader_mode') else 'false' }}"
+                                       aria-label="Toggle application-wide accessibility mode (high contrast and font size)">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </li>
+                </ul>
+                
+                <ul class="navbar-nav ms-auto">
+                    {% if 'user_id' in session %}
+                    <li class="nav-item">
+                        <span class="nav-link">Welcome, {{ user.name }}</span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link btn btn-sm btn-outline-light" href="{{ url_for('dashboard') }}">✨Back To Dashboard</a>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('login') }}">Log In</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-message">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

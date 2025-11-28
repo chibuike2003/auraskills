@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}My Communities{% endblock %}
+
+{% block content %}
+<h1 class="mt-4">My Communities and Groups</h1>
+<hr>
+
+<div class="mb-4">
+    <a href="{{ url_for('community_create') }}" class="btn btn-primary me-2">✨ Create New Community</a>
+    <a href="{{ url_for('community_join') }}" class="btn btn-secondary">🔗 Join Community by Code</a>
+</div>
+
+<h2>Active Communities</h2>
+{% if communities %}
+    <div class="list-group">
+        {% for community in communities %}
+            <a href="{{ url_for('community_view', community_id=community.id) }}" class="list-group-item list-group-item-action">
+                <div class="d-flex w-100 justify-content-between">
+                    <h5 class="mb-1">{{ community.name }}</h5>
+                    <small>Owner: {{ community.owner.name }}</small>
+                </div>
+                <p class="mb-1">{{ community.description or 'No description provided.' }}</p>
+            </a>
+        {% endfor %}
+    </div>
+{% else %}
+    <p>You haven't joined any communities yet. Create a new one or join with an invite code!</p>
+{% endif %}
+
+{% endblock %}

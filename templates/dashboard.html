@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Dashboard — Aura Skills</title>
+    <link rel="stylesheet" href="../static/styles.css">
+    <style>
+        /*
+         * Temporary style for the header/brand block which uses CSS variables from styles.css
+         * This usually sits within the main styles.css or is refactored for consistency.
+         */
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+        
+        /* New Style for Screen Reader Button */
+        .sr-button {
+            padding: 8px 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            background-color: var(--focus, #7a3a99); /* Use focus color or a default purple */
+            color: white;
+            transition: background-color 0.2s;
+        }
+        .sr-button:hover {
+            background-color: #5d2a7a; /* Darker hover */
+        }
+    </style>
+</head>
+<body>
+    <script>
+        // Check if TTS is supported by the browser
+        const isSpeechSupported = 'speechSynthesis' in window;
+        
+        // Function to read all page content
+        function readPageContent() {
+            if (!isSpeechSupported) {
+                alert("Text-to-Speech (TTS) is not supported by your browser.");
+                return;
+            }
+
+            // Cancel any ongoing speech before starting new content
+            if (window.speechSynthesis.speaking) {
+                window.speechSynthesis.cancel();
+            }
+
+            const mainElement = document.body;
+            let textToRead = "Reading Aura Skills Dashboard. ";
+            textToRead += document.title + ". ";
+
+            // Target essential visible text elements (A, H1-H6, P, LI, SPAN, BUTTON)
+            // Exclude utility elements or those marked as visually hidden (if any)
+            const textElements = mainElement.querySelectorAll('a, button, h1, h2, h3, h4, h5, h6, p, li, span');
+
+            textElements.forEach(el => {
+                const text = (el.textContent || el.innerText).trim();
+                
+                // Exclude elements that are empty, or parts of the Accessibility Settings section 
+                // to avoid self-referential reading during the initial scan.
+                if (text && !el.closest('aside input')) {
+                    
+                    // Prepend element type for clarity in a screen reader context
+                    let prefix = "";
+                    if (el.tagName === 'A' && el.classList.contains('button')) {
+                        prefix = "Button: ";
+                    } else if (el.tagName === 'A') {
+                        prefix = "Link: ";
+                    } else if (el.tagName === 'BUTTON') {
+                        prefix = "Button: ";
+                    } else if (el.tagName.startsWith('H')) {
+                        prefix = "Heading: ";
+                    }
+
+                    textToRead += prefix + text + ". ";
+                }
+            });
+
+            const utterance = new SpeechSynthesisUtterance(textToRead);
+            utterance.rate = 1.0; 
+            utterance.volume = 1.0; 
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Function to handle the button click and toggle the TTS status
+        function toggleScreenReader() {
+            if (sessionStorage.getItem('tts_active') === 'true') {
+                // If active, deactivate
+                sessionStorage.setItem('tts_active', 'false');
+                document.getElementById('sr-button').textContent = "🔊 Activate Screen Reader";
+                if (window.speechSynthesis.speaking) {
+                    window.speechSynthesis.cancel();
+                }
+            } else {
+                // If inactive, activate and start reading
+                sessionStorage.setItem('tts_active', 'true');
+                document.getElementById('sr-button').textContent = "⏸ Stop Screen Reader";
+                readPageContent();
+            }
+        }
+
+        // Initialize button state on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            const srButton = document.getElementById('sr-button');
+            if (srButton) {
+                if (sessionStorage.getItem('tts_active') === 'true') {
+                    srButton.textContent = "⏸ Stop Screen Reader";
+                    // Note: We don't auto-start reading on reload, only on explicit button click, 
+                    // as auto-reading can be disruptive. The active state is just visual.
+                } else {
+                    srButton.textContent = "🔊 Activate Screen Reader";
+                }
+                srButton.addEventListener('click', toggleScreenReader);
+            }
+        });
+    </script>
+
+    <a href="#main" class="skip-link">Skip to main content</a>
+    <div class="container wrap" role="application" aria-label="Aura Skills dashboard">
+        
+        <header>
+            <div class="brand">
+                <div class="logo" aria-hidden="true"> <a href="{{ url_for('index') }}">AS </a></div>
+                <div>
+                    <div style="font-weight:700">Aura Skills</div> 
+                    <div style="font-size:13px;color:var(--text-muted)">Accessible learning dashboard</div>
+                </div>
+            </div>
+            
+            <nav aria-label="User utilities">
+                <button id="sr-button" class="sr-button" aria-pressed="false">🔊 Activate Screen Reader</button>
+                
+                <a href="{{ url_for('commudashboard') }}">Communities</a> 
+                <a href="{{ url_for('mentee_dashboard') }}">Mentors</a> 
+                <a href="{{ url_for('blog_home') }}">Blog</a> 
+                <a href="{{ url_for('testimonials') }}">Testimonials</a> 
+                <a href="{{ url_for('profile') }}">Profile Settings</a> 
+                <a class="button" href="{{ url_for('logout') }}">Logout</a>
+            </nav>
+        </header>
+
+        <main id="main">
+            <h1>👋 Welcome back, <span style="color:var(--primary)">{{ user.name }}</span></h1>
+            <div class="grid dashboard-split"> 
+                
+                <div>
+                    <div class="card">
+                        <h2 style="margin-top:0">Your Active Courses 🎓</h2>
+                        <ul role="list">
+                            <li role="listitem">
+                                **Web Development — Beginner** (Ends: 2026-05-20) 
+                                <a href="course-player.html" style="margin-left:var(--space-sm);font-weight:600">Continue lesson →</a>
+                            </li>
+                            <li role="listitem">
+                                **Graphic Design — Beginner** (Ends: 2026-03-12) 
+                                <a href="course-player.html" style="margin-left:var(--space-sm);font-weight:600">Continue lesson →</a>
+                            </li>
+                        </ul>
+                        <a href="courses.html" class="button" style="margin-top:var(--space-md)">View all courses</a>
+                    </div>
+
+                    <div class="card" style="margin-top:var(--space-lg)">
+                        <h3 style="margin-top:0">Performance Overview 📊</h3>
+                        <p class="lead">AI Skill Score: <span style="color:var(--focus);font-weight:800">72%</span></p>
+                        <p style="color:var(--text-muted)">Monthly tasks completed: **6 out of 8**</p>
+                        <button class="primary" style="background:var(--secondary);margin-top:var(--space-md)" onclick="alert('Request voice feedback (placeholder)')">Request Voice Feedback (AI) 🔊</button>
+                    </div>
+                </div>
+
+                <aside>
+                    <div class="card">
+                        <h3 style="margin-top:0">Enroll in a New Skill</h3>
+                        <p style="color:var(--text-muted);font-size:0.9em">Ready to learn another skill? Remember, additional enrollments are billed separately.</p>
+                        <a href="{{ url_for('courses') }}" class="button" style="margin-top:var(--space-sm)">Browse all courses →</a>
+                    </div>
+
+                    <div class="card" style="margin-top:var(--space-lg)">
+                        <h3 style="margin-top:0">Accessibility Settings ⚙️</h3>
+                        <label style="margin-bottom:var(--space-sm)">
+                            <input type="checkbox"> Enable high-contrast audio cues
+                        </label>
+                        <label style="margin-bottom:var(--space-sm)">
+                            <input type="checkbox" checked> Increase primary font size (A.A)
+                        </label>
+                        <a href="{{ url_for('profile') }}" style="font-size:0.9em;display:block;margin-top:var(--space-md)">Manage all preferences</a>
+                    </div>
+                </aside>
+            </div>
+        </main>
+        
+        <footer>
+            <div>© Aura Skills — inclusive learning • <a href="contact.html">Contact & Support</a> • <a href="about.html">About</a></div>
+        </footer>
+    </div>
+</body>
+</html>
